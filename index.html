@@ -22,6 +22,7 @@ html,body{height:100%;height:100dvh}
 .mpanel{position:absolute;top:10px;left:56px;z-index:950;width:min(380px,calc(100% - 66px));max-height:calc(100% - 20px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:12px 14px;display:none}
 .mpanel.on{display:block}
 .mpanel .mapctl{flex-direction:column;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:13.5px}.plist small{color:var(--mute)}.plist button{min-height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);font-size:13px;margin-top:2px}
 .mphead{display:flex;justify-content:space-between;align-items:center}
 .mphead .mb{box-shadow:none;min-height:36px}
 #geo{position:absolute;left:56px;bottom:10px;z-index:900;background:var(--card);border-radius:8px;padding:2px 8px;font-size:13px}
@@ -193,6 +194,7 @@ textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--li
 <label class="chk"><input type="checkbox" id="lines"> stěhování mezi generacemi</label>
 <label class="chk"><input type="checkbox" id="edit"> upravit polohy domů</label>
 </div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Kontrola poloh obcí</summary><p style="font-size:13px;color:var(--mute);margin:6px 0">Obce se hledají automaticky. Pokud je některá jinde, klepněte na Přesunout a pak do mapy.</p><ul id="plist" class="plist"></ul></details>
 <div id="unresBar" style="display:none;flex-direction:column;gap:6px;margin-top:10px"><span>Nenalezené obce – klepněte na jméno a pak do mapy:</span><div class="unres" id="unres"></div></div>
 </div>
 <div id="geo"></div>
@@ -344,42 +346,42 @@ window.RODOKMEN = {
 updated: "2026-12-12 (revize)",
 persons: window.RODOKMEN_P,
 places: {
-"Libice nad Doubravou":{q:"Libice nad Doubravou"},
-"Chotěboř":{q:"Chotěboř",ll:[49.7207,15.6702]},
-"Pohled":{q:"Pohled, okres Havlíčkův Brod"},
-"Nejepín":{q:"Nejepín"},
-"Vepříkov":{q:"Vepříkov"},
-"Kojčice":{q:"Kojčice"},
-"Velká Borovnice":{q:"Velká Borovnice"},
-"Vrchovina":{q:"Vrchovina, Nová Paka"},
-"Třtice":{q:"Třtice, Nová Paka"},
-"Lány":{q:"Lány, Libice nad Doubravou"},
-"Víska":{q:"Víska, okres Havlíčkův Brod"},
-"Předboř":{q:"Předboř, okres Havlíčkův Brod"},
-"Skupice":{q:"Skupice"},
-"Horní Studenec":{q:"Studenec, Libice nad Doubravou"},
-"Chlumek":{q:"Chlumek, okres Havlíčkův Brod"},
-"Krchlebská Lhota":{q:"Krchlebská Lhota"},
-"Praha":{q:"Praha",ll:[50.0755,14.4378]},
-"Kněž":{q:"Kněž, okres Havlíčkův Brod"},
-"Tis":{q:"Tis, okres Havlíčkův Brod"},
-"Babice":{q:"Babice, Lipnice nad Sázavou"},
-"Michalovice":{q:"Michalovice, Havlíčkův Brod"},
-"Bratroňov":{q:"Bratroňov"},
-"Nová Ves":{q:"Nová Ves, Světlá nad Sázavou"},
-"Vadín":{q:"Vadín"},
-"Broumova Lhota":{q:"Broumova Lhota"},
-"Meziklasí":{q:"Meziklasí"},
-"Vitonín":{q:"Vitonín"},
-"Lipnička":{q:"Lipnička, Světlá nad Sázavou"},
-"Dolní Dvůr":{q:"Dolní Dvůr, okres Havlíčkův Brod"},
-"Vysoká":{q:"Vysoká, Havlíčkův Brod"},
-"Zdislavice":{q:"Zdislavice, okres Havlíčkův Brod"},
-"Šlapanov":{q:"Šlapanov"},
-"Krásná Hora":{q:"Krásná Hora, okres Havlíčkův Brod"},
-"Lipnice nad Sázavou":{q:"Lipnice nad Sázavou",ll:[49.6136,15.4139]},
-"Světlá nad Sázavou":{q:"Světlá nad Sázavou",ll:[49.6681,15.4040]},
-"Havlíčkův Brod":{q:"Havlíčkův Brod",ll:[49.6079,15.5807]}
+"Libice nad Doubravou":{q:"Libice nad Doubravou",rg:"hb"},
+"Chotěboř":{q:"Chotěboř",rg:"hb",ll:[49.7207,15.6702]},
+"Pohled":{q:"Pohled",rg:"hb"},
+"Nejepín":{q:"Nejepín",rg:"hb"},
+"Vepříkov":{q:"Vepříkov",rg:"hb"},
+"Kojčice":{q:"Kojčice",rg:"pe"},
+"Velká Borovnice":{q:"Velká Borovnice|Borovnice",rg:"np"},
+"Vrchovina":{q:"Vrchovina",rg:"np"},
+"Třtice":{q:"Třtice",rg:"np"},
+"Lány":{rg:"li",q:"Lány"},
+"Víska":{rg:"li",q:"Víska"},
+"Předboř":{rg:"li",q:"Předboř"},
+"Skupice":{rg:"li",q:"Skupice"},
+"Horní Studenec":{rg:"li",q:"Studenec"},
+"Chlumek":{rg:"li",q:"Chlumek"},
+"Krchlebská Lhota":{q:"Krchlebská Lhota",rg:"hb"},
+"Praha":{q:"Praha",rg:"",ll:[50.0755,14.4378]},
+"Kněž":{q:"Kněž",rg:"hb"},
+"Tis":{q:"Tis",rg:"hb"},
+"Babice":{rg:"ls",q:"Babice"},
+"Michalovice":{q:"Michalovice",rg:"hb"},
+"Bratroňov":{rg:"ls",q:"Bratroňov"},
+"Nová Ves":{rg:"ls",q:"Nová Ves"},
+"Vadín":{rg:"ls",q:"Vadín"},
+"Broumova Lhota":{rg:"ls",q:"Broumova Lhota"},
+"Meziklasí":{rg:"ls",q:"Meziklasí"},
+"Vitonín":{rg:"ls",q:"Vitonín"},
+"Lipnička":{rg:"ls",q:"Lipnička"},
+"Dolní Dvůr":{rg:"ls",q:"Dolní Dvůr"},
+"Vysoká":{q:"Vysoká",rg:"hb"},
+"Zdislavice":{q:"Zdislavice",rg:"hb"},
+"Šlapanov":{q:"Šlapanov",rg:"hb"},
+"Krásná Hora":{rg:"ls",q:"Krásná Hora"},
+"Lipnice nad Sázavou":{q:"Lipnice nad Sázavou",rg:"hb",ll:[49.6136,15.4139]},
+"Světlá nad Sázavou":{q:"Světlá nad Sázavou",rg:"hb",ll:[49.6681,15.4040]},
+"Havlíčkův Brod":{q:"Havlíčkův Brod",rg:"hb",ll:[49.6079,15.5807]}
 },
 tasks: [
 {k:"x",t:"Hospodka × Fialová: sňatek před lednem 1851",d:"Rozhodne, zda byla Marie dcerou Jana, nebo Josefa Fialy (křest 1851 vs. 1888). Pár Fiala–Krajinová (1863) držet odděleně.",w:[41,40,82]},
@@ -506,22 +508,27 @@ $("#lbDel").onclick=()=>{S.photos=S.photos.filter(x=>x.id!==lbId);delPhoto(lbId)
 let map,base={},cur,ovStab,ovKn,mk,ln,placing=null;
 function initMap(){if(map)return;if(typeof L==="undefined"){toast("Mapa se nenačetla – zkontrolujte připojení k internetu.");return}mk=L.layerGroup();ln=L.layerGroup();map=L.map("map",{zoomControl:true}).setView([49.66,15.55],10);
 base.osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© přispěvatelé OpenStreetMap"});
-base.voj2=L.tileLayer.wms("https://geoportal.gov.cz/ArcGIS/services/CENIA/cenia_rt_II_vojenske_mapovani/MapServer/WMSServer",{layers:"0",format:"image/png",maxZoom:17,attribution:"CENIA – II. vojenské mapování"});
-base.voj3=L.tileLayer.wms("https://geoportal.gov.cz/ArcGIS/services/CENIA/cenia_rt_III_vojenske_mapovani/MapServer/WMSServer",{layers:"0",format:"image/png",maxZoom:17,attribution:"CENIA – III. vojenské mapování"});
 const Arc=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),z=c.z,nw=this._map.unproject([c.x*s.x,c.y*s.y],z),se=this._map.unproject([(c.x+1)*s.x,(c.y+1)*s.y],z),a=L.CRS.EPSG3857.project(nw),b=L.CRS.EPSG3857.project(se);return `${this._url}/export?bbox=${a.x},${b.y},${b.x},${a.y}&bboxSR=3857&imageSR=3857&size=${s.x},${s.y}&format=png32&transparent=true&f=image`}});
+const utm33=(lat,lon)=>{const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep=e2/(1-e2),r=Math.PI/180,p=lat*r,N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2,A=Math.cos(p)*(lon-15)*r,M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));return[k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120)+5e5,k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720))]};
+const Utm=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),z=c.z,P=[[0,0],[1,0],[0,1],[1,1]].map(([i,j])=>{const ll=this._map.unproject([(c.x+i)*s.x,(c.y+j)*s.y],z);return utm33(ll.lat,ll.lng)});const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]);return `${this._url}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=0&STYLES=&CRS=EPSG:32633&BBOX=${Math.min(...xs)},${Math.min(...ys)},${Math.max(...xs)},${Math.max(...ys)}&WIDTH=${s.x}&HEIGHT=${s.y}&FORMAT=image/png`}});
+const G="https://geoportal.gov.cz/arcgis/rest/services/CENIA/",GW="https://geoportal.gov.cz/ArcGIS/services/CENIA/";
+const alt={voj2:[new Arc(G+"cenia_rt_II_vojenske_mapovani/MapServer",{maxZoom:17,attribution:"CENIA – II. vojenské mapování"}),new Utm(GW+"cenia_rt_II_vojenske_mapovani/MapServer/WMSServer",{maxZoom:17,attribution:"CENIA – II. vojenské mapování"})],
+voj3:[new Arc(G+"cenia_rt_III_vojenske_mapovani/MapServer",{maxZoom:16,attribution:"CENIA – III. vojenské mapování"}),new Utm(GW+"cenia_rt_III_vojenske_mapovani/MapServer/WMSServer",{maxZoom:16,attribution:"CENIA – III. vojenské mapování"})]};
+base.voj2=alt.voj2[0];base.voj3=alt.voj3[0];
 ovStab=new Arc("https://geoportal.npu.cz/arcgis/rest/services/Polohopisy/StabKat/MapServer",{maxZoom:20,opacity:.8,attribution:"NPÚ – stabilní katastr"});
 ovKn=L.tileLayer.wms("https://services.cuzk.cz/wms/local-km-wms.asp",{layers:"KN",format:"image/png",transparent:true,minZoom:14,maxZoom:20,opacity:.8,attribution:"ČÚZK – on-line"});
-const warn=(l,name)=>{let n=0;l.on("tileerror",()=>{if(++n===3)toast(name+" se nenačítá – dejte mi vědět.")});l.on("tileload",()=>{n=-999})};warn(base.osm,"OpenStreetMap");warn(base.voj2,"II. vojenské mapování");warn(base.voj3,"III. vojenské mapování");warn(ovStab,"Stabilní katastr");warn(ovKn,"Katastr dnes");
+const warn=(l,name)=>{let n=0;l.on("tileerror",()=>{if(++n===3)toast(name+" se nenačítá – dejte mi vědět.")});l.on("tileload",()=>{n=-999})};warn(base.osm,"OpenStreetMap");for(const k of ["voj2","voj3"])alt[k].forEach((l,i)=>{let n=0;l.on("tileload",()=>{n=-999});l.on("tileerror",()=>{if(++n!==4||cur!==l)return;const nx=alt[k][i+1];if(nx){map.removeLayer(l);base[k]=nx;cur=nx.addTo(map);cur.bringToBack();toast("Zkouším jiný zdroj vojenské mapy…")}else toast((k==="voj2"?"II.":"III.")+" vojenské mapování se nenačítá. Použijte odkaz na Arcanum v bublině místa.")})});warn(ovStab,"Stabilní katastr");warn(ovKn,"Katastr dnes");
 cur=base.osm.addTo(map);mk.addTo(map);ln.addTo(map);
 $("#base").onchange=e=>{map.removeLayer(cur);cur=base[e.target.value].addTo(map);cur.bringToBack()};
 $("#ovStab").onchange=e=>{e.target.checked?ovStab.addTo(map):map.removeLayer(ovStab);if(e.target.checked&&map.getZoom()<14)toast("Stabilní katastr je čitelný od přiblížení na obec.")};
 $("#ovKn").onchange=e=>{e.target.checked?ovKn.addTo(map):map.removeLayer(ovKn);if(e.target.checked&&map.getZoom()<14)toast("Katastr se zobrazí po přiblížení.")};
 $("#opa").oninput=e=>{ovStab.setOpacity(e.target.value/100);ovKn.setOpacity(e.target.value/100)};
 $$(".ft,#fBranch,#y1,#y2,#lines,#edit").forEach(i=>i.addEventListener("change",drawMap));
-map.on("click",e=>{if(!placing)return;S.geo[placing]={ll:[e.latlng.lat,e.latlng.lng],src:"ručně"};save("geo");toast(placing+" umístěno");placing=null;$("#map").classList.remove("placing");drawMap();unresolved()});
+map.on("click",e=>{if(!placing)return;S.geo[placing]={ll:[e.latlng.lat,e.latlng.lng],src:"ručně"};save("geo");toast(placing+" umístěno");placing=null;placeList();$("#map").classList.remove("placing");drawMap();unresolved()});
 map.on("popupclose",()=>{popOpen=false;if(pending)setTimeout(()=>{if(!popOpen&&pending)drawMap()},300)});
 map.on("popupopen",e=>{popOpen=true;e.popup.getElement().querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>openPerson(+b.dataset.p)))});
 drawMap();geocodeAll()}
+const arcanum=ll=>{const p=L.CRS.EPSG3857.project(L.latLng(ll)),d=1500;return `https://maps.arcanum.com/cs/map/europe-19century-secondsurvey/?bbox=${Math.round(p.x-d)},${Math.round(p.y-d)},${Math.round(p.x+d)},${Math.round(p.y+d)}`};
 const placeLL=pl=>S.geo[pl]?.ll||D.places[pl]?.ll||null;
 function houseLL(pl,h,idx){const k=pl+"|"+(h||"");if(S.pos[k])return S.pos[k];const c=placeLL(pl);if(!c)return null;if(!h)return c;const a=idx*137.5*Math.PI/180,r=.0011*Math.sqrt(idx+1);return[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)*1.5]}
 function allEvents(){const out=[];for(const p of D.persons)for(const e of p.ev||[])if(e.pl)out.push({...e,n:p.n});return out}
@@ -536,7 +543,7 @@ for(const pl in byPlace){byPlace[pl].sort((a,b)=>(parseInt(a.h)||0)-(parseInt(b.
  const ts=[...new Set(H.ev.map(e=>e.t))];const ring=ts.length===1?TC[ts[0]]:`conic-gradient(${ts.map((t,j)=>`${TC[t]} ${j*100/ts.length}% ${(j+1)*100/ts.length}%`).join(",")})`;
  const icon=L.divIcon({className:"",html:`<div class="mk${H.h?"":" big"}" style="--ring:${ring}">${esc(H.h||"•")}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
  const seen=new Set();const items=H.ev.filter(e=>{const k=e.t+e.d+(e.t==="m"?"":e.n);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>(yr(a.d)||0)-(yr(b.d)||0));
- const html=`<div class="pop"><h4>${esc(pl)}${H.h?" č. "+esc(H.h):""}</h4><ul>${items.map(e=>`<li><span class="t" style="background:${TC[e.t]}"></span>${ET[e.t]} ${esc(fmt(e.d)||"")} – <button data-p="${e.n}">${esc(M[e.n].nm)}</button>${e.t==="m"&&!M[e.n].det&&M[e.n+1]?` a <button data-p="${e.n+1}">${esc(M[e.n+1].nm)}</button>`:""}</li>`).join("")}</ul>${H.h&&!S.pos[pl+"|"+H.h]?`<p style="margin:8px 0 0;color:#777;font-size:12.5px">Poloha domu je zatím odhad. Zapněte „upravit polohy domů“ a přetáhněte značku podle stabilního katastru.</p>`:""}</div>`;
+ const html=`<div class="pop"><h4>${esc(pl)}${H.h?" č. "+esc(H.h):""}</h4><ul>${items.map(e=>`<li><span class="t" style="background:${TC[e.t]}"></span>${ET[e.t]} ${esc(fmt(e.d)||"")} – <button data-p="${e.n}">${esc(M[e.n].nm)}</button>${e.t==="m"&&!M[e.n].det&&M[e.n+1]?` a <button data-p="${e.n+1}">${esc(M[e.n+1].nm)}</button>`:""}</li>`).join("")}</ul>${H.h&&!S.pos[pl+"|"+H.h]?`<p style="margin:8px 0 0;color:#777;font-size:12.5px">Poloha domu je zatím odhad u středu obce. Zapněte „upravit polohy domů“ a přetáhněte značku podle stabilního katastru.</p>`:""}<p style="margin:8px 0 0;font-size:12.5px;color:#777">${S.geo[pl]?.dn?"Obec nalezena jako: "+esc(S.geo[pl].dn):S.geo[pl]?.src==="ručně"?"Obec umístěna ručně":""}</p><p style="margin:6px 0 0;display:flex;gap:10px;flex-wrap:wrap"><button data-place="${esc(pl)}">Obec je jinde</button><a href="${arcanum(ll)}" target="_blank" rel="noopener">II. voj. mapování (Arcanum)</a></p></div>`;
  const m=L.marker(ll,{icon,draggable:edit,title:pl+" "+H.h}).bindPopup(html);
  m.on("dragend",()=>{const p=m.getLatLng();if(H.h){S.pos[pl+"|"+H.h]=[p.lat,p.lng];save("pos")}else{S.geo[pl]={ll:[p.lat,p.lng],src:"ručně"};save("geo")}toast("Poloha uložena");drawMap()});
  mk.addLayer(m)})}
@@ -544,11 +551,17 @@ if($("#lines").checked){const first=n=>{const e=(M[n]?.ev||[]).find(e=>e.t==="b"
  for(const p of D.persons){if(p.n<2||p.det)continue;if(br&&branch(p.n)!==br)continue;const a=first(p.n),b=first(p.n>>1);if(a&&b&&(a[0]!==b[0]||a[1]!==b[1]))ln.addLayer(L.polyline([a,b],{color:css("--b"+(branch(p.n)||4)),weight:2.5,opacity:.7,dashArray:"6 5"}).bindTooltip(`${M[p.n].nm} → ${M[p.n>>1]?.nm||""}`))}}}
 function focusPersonOnMap(n){initMap();if(!map)return;const pts=evsOf(n).filter(e=>e.pl).map(e=>placeLL(e.pl)).filter(Boolean);if(!pts.length){toast("Místa zatím nejsou na mapě nalezena");return}map.fitBounds(L.latLngBounds(pts).pad(.5),{maxZoom:14})}
 /* hledání obcí */
-async function geocode(q){try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cz&accept-language=cs&q="+encodeURIComponent(q));const j=await r.json();if(j[0])return[+j[0].lat,+j[0].lon]}catch(e){}
-try{const r=await fetch("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent(q+", Česko"));const j=await r.json();const c=j.features?.[0]?.geometry?.coordinates;if(c)return[c[1],c[0]]}catch(e){}return null}
-async function geocodeAll(){const todo=Object.keys(D.places).filter(pl=>!S.geo[pl]&&!S.geo["?"+pl]);let i=0;for(const pl of todo){i++;$("#geo").textContent=`Hledám obce na mapě: ${i}/${todo.length}`;const ll=await geocode(D.places[pl].q);if(ll){S.geo[pl]={ll,src:"OSM"}}else{S.geo["?"+pl]=1}save("geo");drawMap();await new Promise(r=>setTimeout(r,1100))}
-$("#geo").textContent="";unresolved()}
-function unresolved(){const u=Object.keys(D.places).filter(pl=>!placeLL(pl));$("#unresBar").style.display=u.length?"flex":"none";$("#unres").innerHTML=u.map(pl=>`<button data-place="${esc(pl)}">${esc(pl)}</button>`).join("");$$("#unres button").forEach(b=>b.onclick=()=>{placing=b.dataset.place;$("#mpanel").classList.remove("on");$("#map").classList.add("placing");toast("Klepněte do mapy, kde leží "+placing)})}
+const RG={li:[15.58,49.66,15.82,49.82],ls:[15.30,49.55,15.62,49.72],hb:[15.25,49.50,15.95,49.90],np:[15.38,50.40,15.80,50.62],pe:[14.95,49.30,15.45,49.60]};
+async function geocode(q,rg){const bb=RG[rg];
+try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cz&accept-language=cs&q="+encodeURIComponent(q)+(bb?`&viewbox=${bb[0]},${bb[3]},${bb[2]},${bb[1]}&bounded=1`:""));const j=await r.json();if(j[0])return{ll:[+j[0].lat,+j[0].lon],dn:j[0].display_name}}catch(e){}
+try{const r=await fetch("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent(q)+(bb?`&bbox=${bb.join(",")}`:""));const j=await r.json();const f=j.features?.[0];if(f){const c=f.geometry.coordinates;return{ll:[c[1],c[0]],dn:[f.properties.name,f.properties.city,f.properties.county].filter(Boolean).join(", ")}}}catch(e){}return null}
+async function geocodeAll(){for(const k in S.geo){const g=S.geo[k];if(k[0]==="?"||(g&&g.src==="OSM"&&g.v!==2))delete S.geo[k]}
+const todo=Object.keys(D.places).filter(pl=>!S.geo[pl]&&!S.geo["?"+pl]&&!D.places[pl].ll);let i=0;for(const pl of todo){i++;$("#geo").textContent=`Hledám obce na mapě: ${i}/${todo.length}`;let r=null;for(const q of D.places[pl].q.split("|")){r=await geocode(q,D.places[pl].rg);if(r)break;await new Promise(z=>setTimeout(z,1100))}if(r){S.geo[pl]={ll:r.ll,dn:r.dn,src:"OSM",v:2}}else{S.geo["?"+pl]=1}save("geo");drawMap();await new Promise(z=>setTimeout(z,1100))}
+$("#geo").textContent="";unresolved();placeList()}
+function placeList(){const el=$("#plist");if(!el)return;el.innerHTML=Object.keys(D.places).sort((a,b)=>a.localeCompare(b,"cs")).map(pl=>{const g=S.geo[pl];const ok=placeLL(pl);return `<li><b>${esc(pl)}</b> <small>${g?.src==="ručně"?"umístěno ručně":g?.dn?"nalezeno: "+esc(g.dn):D.places[pl].ll?"pevná poloha":"nenalezeno"}</small><br><button data-place="${esc(pl)}">${ok?"Přesunout":"Umístit"}</button>${ok?` <button data-goto="${esc(pl)}">Ukázat</button>`:""}</li>`}).join("")}
+function unresolved(){const u=Object.keys(D.places).filter(pl=>!placeLL(pl));$("#unresBar").style.display=u.length?"flex":"none";$("#unres").innerHTML=u.map(pl=>`<button data-place="${esc(pl)}">${esc(pl)}</button>`).join("")}
+function startPlacing(pl){placing=pl;$("#mpanel").classList.remove("on");map.closePopup();$("#map").classList.add("placing");toast("Klepněte do mapy, kde leží "+pl+" (střed obce)")}
+document.addEventListener("click",e=>{const p=e.target.closest("[data-place]");if(p){startPlacing(p.dataset.place);return}const g=e.target.closest("[data-goto]");if(g){const ll=placeLL(g.dataset.goto);if(ll){$("#mpanel").classList.remove("on");map.setView(ll,15)}}});
 
 /* ---------- osoby ---------- */
 const GN=g=>["Vy","Rodiče","Prarodiče","Praprarodiče"][g]||g+". generace předků";
