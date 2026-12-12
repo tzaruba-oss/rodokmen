@@ -519,12 +519,14 @@ $("#ovKn").onchange=e=>{e.target.checked?ovKn.addTo(map):map.removeLayer(ovKn);i
 $("#opa").oninput=e=>{ovStab.setOpacity(e.target.value/100);ovKn.setOpacity(e.target.value/100)};
 $$(".ft,#fBranch,#y1,#y2,#lines,#edit").forEach(i=>i.addEventListener("change",drawMap));
 map.on("click",e=>{if(!placing)return;S.geo[placing]={ll:[e.latlng.lat,e.latlng.lng],src:"ručně"};save("geo");toast(placing+" umístěno");placing=null;$("#map").classList.remove("placing");drawMap();unresolved()});
-map.on("popupopen",e=>{e.popup.getElement().querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>openPerson(+b.dataset.p)))});
+map.on("popupclose",()=>{popOpen=false;if(pending)setTimeout(()=>{if(!popOpen&&pending)drawMap()},300)});
+map.on("popupopen",e=>{popOpen=true;e.popup.getElement().querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>openPerson(+b.dataset.p)))});
 drawMap();geocodeAll()}
 const placeLL=pl=>S.geo[pl]?.ll||D.places[pl]?.ll||null;
 function houseLL(pl,h,idx){const k=pl+"|"+(h||"");if(S.pos[k])return S.pos[k];const c=placeLL(pl);if(!c)return null;if(!h)return c;const a=idx*137.5*Math.PI/180,r=.0011*Math.sqrt(idx+1);return[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)*1.5]}
 function allEvents(){const out=[];for(const p of D.persons)for(const e of p.ev||[])if(e.pl)out.push({...e,n:p.n});return out}
-function drawMap(){if(!map)return;mk.clearLayers();ln.clearLayers();
+let popOpen=false,pending=false;
+function drawMap(force){if(!map)return;if(popOpen&&!force){pending=true;return}pending=false;mk.clearLayers();ln.clearLayers();
 const types=$$(".ft").filter(c=>c.checked).map(c=>c.value),br=+$("#fBranch").value,y1=+$("#y1").value,y2=+$("#y2").value,edit=$("#edit").checked;
 const ev=allEvents().filter(e=>types.includes(e.t)&&(!br||branch(e.n)===br)&&(()=>{const y=yr(e.d);return y==null||(y>=y1&&y<=y2)})());
 const houses={};for(const e of ev){const k=e.pl+"|"+(e.h||"");(houses[k]=houses[k]||{pl:e.pl,h:e.h||"",ev:[]}).ev.push(e)}
