@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rodokmen Záruba · Pártl · Hospodka</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0f1714);--ink:light-dark(#17201c,#e7eee9);--mute:light-dark(#5b6862,#9fb0a7);--field:#1f3d33;--card:light-dark(#ffffff,#17231e);--line:light-dark(#dde3df,#2b3b34);--acc:#e8a33d;
+--v:light-dark(#cfe6fb,#24435e);--o:light-dark(#fff1a0,#4d4615);--x:light-dark(#ffcdc8,#5d241f);--s:light-dark(#e3ddf5,#332c4c);--p:light-dark(#d8eedb,#24402b);--m:light-dark(#ffdcaa,#4f3517);--r:light-dark(#dcebe2,#20372c);--un:light-dark(#eef1ef,#1a2420);
+--b4:#2f6f8f;--b5:#b5553c;--b6:#6b8a2a;--b7:#8a5fb0;
+--eb:#2e8b57;--em:#c0392b;--ed:light-dark(#2b2b2b,#d8d8d8);--er:#2f6fb0}
+*{box-sizing:border-box;min-width:0}
+
+html,body{height:100%;height:100dvh}
+#v-map{position:relative}
+#map{position:absolute;inset:0}
+.mapbtns{position:absolute;top:10px;right:10px;z-index:900;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mb{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.2);font-weight:600;font-size:14px}
+.mpanel{position:absolute;top:10px;left:56px;z-index:950;width:min(380px,calc(100% - 66px));max-height:calc(100% - 20px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:12px 14px;display:none}
+.mpanel.on{display:block}
+.mpanel .mapctl{flex-direction:column;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mphead{display:flex;justify-content:space-between;align-items:center}
+.mphead .mb{box-shadow:none;min-height:36px}
+#geo{position:absolute;left:56px;bottom:10px;z-index:900;background:var(--card);border-radius:8px;padding:2px 8px;font-size:13px}
+#geo:empty{display:none}
+body.full header,body.full #v-fan .bar{display:none}
+@media (max-width:600px){header{padding:8px 10px}header h1{font-size:18px;flex-basis:100%}header .btn{min-height:36px;font-size:13px;padding:0 10px}nav button{min-height:34px;padding:0 10px}.mpanel{left:10px;width:calc(100% - 20px);top:58px;max-height:calc(100% - 68px)}}
+
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--field);color:#fff;border-color:var(--field)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--field);color:#f3f7f4;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px}
+header h1{font-size:clamp(20px,3.4vw,28px);flex:1 1 auto}
+nav{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:12px}
+nav button{border:0;background:none;color:#dfeae3;min-height:38px;padding:0 14px;border-radius:9px;font-weight:600}
+nav button[aria-pressed=true]{background:#fff;color:var(--field)}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+
+main{flex:1;display:flex;min-height:0;position:relative}
+.view{flex:1;min-height:0;display:none;position:relative}
+.view.on{display:flex}
+.bar.mapctl{display:none}
+
+/* pavouk */
+#v-fan{flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);font-size:14px}
+.bar label{display:inline-flex;gap:6px;align-items:center}
+.bar select{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--bg);min-height:34px;padding:0 10px;font-size:13.5px}
+.seg button[aria-pressed=true]{background:var(--field);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#fanwrap{flex:1;min-height:0;position:relative;touch-action:none}
+#fan{width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#fan path{stroke:var(--bg);stroke-width:1.2;cursor:pointer;transition:filter .15s}
+#fan path:hover{filter:brightness(.93)}
+#fan path.sel{stroke:var(--acc);stroke-width:3}
+#fan text{pointer-events:none;fill:var(--ink);font-family:Inter,sans-serif}
+#fan .un{fill:var(--un)}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px}
+
+/* mapa */
+#v-map{flex-direction:column}
+#map{flex:1;min-height:0;background:var(--un)}
+.mapctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:13.5px}
+.chk i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.mk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10.5px/1 Inter,sans-serif;color:#111;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);border:4px solid transparent;background-clip:padding-box;position:relative}
+.mk::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--ring);z-index:-1}
+.mk.big{width:34px;height:34px;font-size:11px}
+.leaflet-popup-content{font:14px/1.45 Inter,sans-serif;margin:12px 14px}
+.pop h4{margin:0 0 6px;font:700 15px "Source Serif 4",serif}
+.pop ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.pop button{border:0;background:none;padding:0;color:var(--er);text-decoration:underline;cursor:pointer;font:inherit}
+.pop .t{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#geo{font-size:13px;color:var(--mute)}
+.unres{display:flex;flex-wrap:wrap;gap:6px}
+.unres button{font-size:13px;min-height:32px;padding:0 10px;border-radius:8px;border:1px dashed var(--em);background:var(--bg)}
+#map.placing{cursor:crosshair}
+
+/* osoby */
+#v-list{overflow:auto;display:none;flex-direction:column}
+#v-list.on{display:block}
+.pad{max-width:1100px;margin:0 auto;padding:16px}
+.pad h2{font-size:clamp(22px,4vw,30px);margin:18px 0 8px}
+.search{width:100%;max-width:420px;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.pc{text-align:left;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px}
+.pc b{display:block;font-size:14px}.pc small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
+.tasks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.tasks li{border:1px solid var(--line);border-left:6px solid #d6b400;border-radius:10px;padding:10px 12px;background:var(--card)}
+.tasks li.x{border-left-color:var(--em)}.tasks li.g{border-left-color:var(--eb)}
+.tasks b{display:block}
+.tasks .who{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tasks .who button{min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13.5px}
+
+/* panel osoby */
+#panel{width:380px;flex:none;border-left:1px solid var(--line);background:var(--card);overflow:auto;display:none}
+#panel.on{display:block}
+#panel .in{padding:16px 16px 28px}
+#panel h2{font-size:26px;padding-right:44px}
+#panel .close{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px}
+.badge{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 10px;border-radius:999px;margin:8px 6px 6px 0}
+.facts{display:grid;grid-template-columns:7em minmax(0,1fr);gap:3px 10px;margin:8px 0}
+.facts dt{color:var(--mute);font-size:13.5px}.facts dd{margin:0}
+.evs{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.evs li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:start}
+.evs .t{width:12px;height:12px;border-radius:50%;margin-top:5px}
+.evs small{color:var(--mute)}
+.warn{padding:10px 12px;border-radius:10px;background:var(--x);font-size:14px;margin:10px 0}
+.warn.o{background:var(--o)}
+.fam{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fam button{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:13.5px}
+#panel h3{font-size:17px;margin:16px 0 6px}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:15px}
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ph button{padding:0;border:0;border-radius:8px;overflow:hidden;aspect-ratio:1;background:var(--un)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.srcs{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:13.5px}.srcs li{border-left:3px solid var(--line);padding-left:8px}.srcs a{color:var(--er)}
+.up{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);border-radius:10px;min-height:52px;margin-top:8px;color:var(--mute);cursor:pointer}
+.up input{display:none}
+@media (max-width:820px){
+ #panel{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:72vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);z-index:1000}
+}
+#panel{position:relative}
+@media (max-width:820px){#panel{position:fixed}}
+
+/* dialogy */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+.dlg.on{display:flex}
+.dlg .box{background:var(--card);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+.dlg .box h2{font-size:24px;margin-bottom:8px}
+.dlg .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.lb .box{max-width:900px;padding:12px}
+.lb img{width:100%;max-height:70vh;object-fit:contain;border-radius:10px;background:#000}
+.lb input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--field);color:#fff;padding:10px 16px;border-radius:12px;z-index:3000;display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Rodokmen Záruba · Pártl · Hospodka</h1>
+<nav aria-label="Pohled">
+<button data-v="fan" aria-pressed="true">Pavouk</button>
+<button data-v="map" aria-pressed="false">Mapa</button>
+<button data-v="list" aria-pressed="false">Osoby</button>
+</nav>
+<button class="btn" id="dataBtn">Data a záloha</button>
+</header>
+
+<main>
+<section class="view on" id="v-fan">
+<div class="bar">
+<span>Barvy:</span>
+<div class="seg" id="colorMode"><button data-c="rod" aria-pressed="true">podle rodu</button><button data-c="st" aria-pressed="false">podle ověření</button></div>
+<div class="legend" id="fanLegend"></div>
+</div>
+<div id="fanwrap"><svg id="fan" viewBox="-625 -625 1250 1250" role="img" aria-label="Kruhový vývod předků"></svg>
+<div class="zoom"><button id="zin" aria-label="Přiblížit">+</button><button id="zout" aria-label="Oddálit">−</button><button id="zfit" aria-label="Celý pavouk">⤢</button><button data-full aria-label="Celá obrazovka">⛶</button></div></div>
+</section>
+
+<section class="view" id="v-map">
+<div class="mapbtns"><button class="mb" id="mpOpen">☰ Vrstvy a filtry</button><button class="mb" data-full>⛶ Celá obrazovka</button></div>
+<div class="mpanel" id="mpanel"><div class="mphead"><b>Vrstvy a filtry</b><button class="mb" id="mpClose" aria-label="Zavřít">✕</button></div>
+<div class="mapctl">
+<label>Podklad <select id="base">
+<option value="osm">OpenStreetMap (dnes)</option>
+<option value="voj2">II. vojenské mapování (1836–52)</option>
+<option value="voj3">III. vojenské mapování (1876–80)</option>
+</select></label>
+<label class="chk"><input type="checkbox" id="ovStab"> Stabilní katastr (cca 1830–40, staré č. p.)</label>
+<label class="chk"><input type="checkbox" id="ovKn"> Katastr dnes</label>
+<label>Průhlednost <input type="range" id="opa" min="20" max="100" value="80" style="width:90px"></label>
+</div>
+<div class="mapctl">
+<label class="chk"><input type="checkbox" class="ft" value="b" checked><i style="background:var(--eb)"></i>narození</label>
+<label class="chk"><input type="checkbox" class="ft" value="m" checked><i style="background:var(--em)"></i>sňatky</label>
+<label class="chk"><input type="checkbox" class="ft" value="d" checked><i style="background:var(--ed)"></i>úmrtí</label>
+<label class="chk"><input type="checkbox" class="ft" value="r" checked><i style="background:var(--er)"></i>bydliště</label>
+<label>Rod <select id="fBranch"><option value="0">všechny</option><option value="4">Záruba</option><option value="5">Hospodka</option><option value="6">Pártl</option><option value="7">Šindelář</option></select></label>
+<label>Roky <input type="number" id="y1" value="1650" min="1600" max="2030" style="width:72px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 6px"> – <input type="number" id="y2" value="2000" min="1600" max="2030" style="width:72px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 6px"></label>
+<label class="chk"><input type="checkbox" id="lines"> stěhování mezi generacemi</label>
+<label class="chk"><input type="checkbox" id="edit"> upravit polohy domů</label>
+</div>
+<div id="unresBar" style="display:none;flex-direction:column;gap:6px;margin-top:10px"><span>Nenalezené obce – klepněte na jméno a pak do mapy:</span><div class="unres" id="unres"></div></div>
+</div>
+<div id="geo"></div>
+<div id="map"></div>
+</section>
+
+<section class="view" id="v-list"><div class="pad">
+<h2 style="margin-top:4px">Rozpory a úkoly do matrik</h2>
+<ul class="tasks" id="tasks"></ul>
+<h2>Linie Záruba</h2>
+<div id="line"></div>
+<h2>Všichni předci</h2>
+<input class="search" id="q" type="search" placeholder="Jméno, obec, povolání…">
+<div id="all"></div>
+<h2>Matriční knihy (SOA Zámrsk, ARON)</h2>
+<div id="books"></div>
+</div></section>
+
+<aside id="panel" aria-live="polite"><button class="close" id="pclose" aria-label="Zavřít">✕</button><div class="in" id="pin"></div></aside>
+</main>
+
+<div class="dlg" id="dataDlg"><div class="box">
+<h2>Data a záloha</h2>
+<p>Vaše fotky, poznámky a upřesněné polohy domů se ukládají jen v tomto prohlížeči. Zálohu si stáhněte a pošlete mi ji – zapracuji ji do další verze rodokmenu.</p>
+<div class="row"><button class="btn pri" id="exp">Stáhnout zálohu (.json)</button><label class="btn" style="display:inline-flex;align-items:center">Načíst zálohu<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+<p id="dataInfo" style="color:var(--mute);font-size:14px"></p>
+<p style="color:var(--mute);font-size:14px">Mapové podklady: © přispěvatelé OpenStreetMap; ČÚZK – on-line; NPÚ (stabilní katastr); CENIA / ČÚZK (vojenská mapování). Vyhledávání obcí: Nominatim (OpenStreetMap).</p>
+<div class="row"><button class="btn" data-close>Zavřít</button></div>
+</div></div>
+
+<div class="dlg lb" id="lb"><div class="box">
+<img id="lbImg" alt="">
+<input id="lbCap" placeholder="Popisek fotky (kdo, kdy, kde)">
+<div class="row"><button class="btn pri" data-close>Hotovo</button><button class="btn" id="lbDel">Smazat fotku</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* st: v doloženo v matrice, p částečně/pravděpodobné, o k ověření, x rozpor, s ze schématu 2017, m rodinný údaj, r rodina
+   ev: t b narození/křest, m sňatek, d úmrtí, r bydliště; pl obec; h číslo domu v době události; x poznámka
+   src: kódy dokladů (Z, I, V, P = matriky v ARON; E, F = rodinné zdroje) */
+window.RODOKMEN_P = [
+{n:1,nm:"Já",st:"r"},
+{n:2,nm:"Otec",st:"r"},
+{n:3,nm:"Matka",st:"r"},
+{n:4,nm:"Oldřich Záruba",st:"p",src:["Z01","E03","E04"],ev:[{t:"b",d:"14.6.1919",pl:"Libice nad Doubravou",h:"31",x:"index narozených; plný zápis zatím neviděn"},{t:"d",d:"29.7.1974",pl:"Chotěboř",x:"rodinný údaj"}],no:"Syn Josefa a Marie – podle indexu a sčítání 1921."},
+{n:5,nm:"Berta Zárubová",r:"Hospodková",st:"m",src:["E18"],ev:[{t:"b",d:"1922"},{t:"d",d:"2019",x:"rodinné stromy"}],no:"Vazba na rodiče Hospodkovy zatím jen z rodinných údajů."},
+{n:6,nm:"Bohuslav Pártl",st:"m",oc:"plemenářský zootechnik",src:["E19","E20","F01"],ev:[{t:"b",d:"30.6.1934",x:"rodinné oznámení; jiný strom uvádí 1935"}]},
+{n:7,nm:"Dana Pártlová",r:"Šindelářová?",st:"m",src:["E21"],ev:[{t:"b",d:"1935",x:"rodinný údaj"}],no:"Vazba na Šindelářovy převzata z rozložení sešitu."},
+{n:8,nm:"Josef Záruba",st:"v",oc:"krejčovský mistr",src:["Z03","Z02","E02","E05"],ev:[{t:"b",d:"4.2.1877",pl:"Libice nad Doubravou",h:"86"},{t:"m",d:"28.11.1905",pl:"Libice nad Doubravou",h:"86",x:"ženich 28, nevěsta 22 let"},{t:"d",d:"1946",x:"jen rodinný strom – ověřit"}]},
+{n:9,nm:"Marie Zárubová",r:"Grohová",st:"x",src:["V02","Z02","E06"],ev:[{t:"b",d:"12.10.1883",pl:"Velká Borovnice",h:"38",x:"křest 14. 10."}],no:"Narození a rodné jméno doloženy. Úmrtí 25. 8. 1969 a „komorná v zámku“ jsou v sešitu shodné s Annou Hospodkovou; rodinný záznam uvádí 28. 8. 1969. „Saidlová“ není doložena. Školní docházka od 3 let nepravděpodobná."},
+{n:10,nm:"Josef Hospodka",st:"v",oc:"majitel hospodářství čp. 381",src:["V04","V03","E11","E12","E13"],ev:[{t:"b",d:"19.6.1888",pl:"Chotěboř",h:"381",x:"křest 24. 6."},{t:"m",d:"18.11.1915",pl:"Pohled",x:"svědek správce zámku Oto Peliran?"},{t:"d",d:"11.9.1975",pl:"Chotěboř",x:"rodinný údaj"}]},
+{n:11,nm:"Anna Hospodková",r:"Šusserová",st:"v",oc:"komorná na zámku v Chotěboři",src:["V03","E17"],ev:[{t:"b",d:"24.7.1884",pl:"Pohled",h:"13"},{t:"r",pl:"Chotěboř",h:"zámek",x:"komorná"},{t:"d",d:"25.8.1969",pl:"Chotěboř",x:"zatím jen sešit"}]},
+{n:12,nm:"František Pártl",st:"s",oc:"zemědělec",src:["F01"],ev:[{t:"b",d:"2.12.1899",pl:"Babice",h:"1"},{t:"m",d:"24.10.1931",pl:"Lipnice nad Sázavou"},{t:"d",d:"26.3.1979",pl:"Babice",h:"1"}]},
+{n:13,nm:"Růžena Pártlová",r:"Čapková",st:"s",oc:"družstevní zemědělka",src:["F01"],ev:[{t:"b",d:"6.1.1905",pl:"Babice",h:"22"},{t:"d",d:"21.10.1995",pl:"Havlíčkův Brod"}]},
+{n:14,nm:"Jaroslav Šindelář",st:"m",oc:"kolář",ev:[{t:"b",d:"27.4.1907",pl:"Kněž"},{t:"d",d:"1.12.1984",pl:"Tis"}]},
+{n:15,nm:"Markéta Šindelářová",r:"Doležalová",st:"m",ev:[{t:"b",d:"1.5.1913",pl:"Tis"},{t:"d",d:"1.4.1995",pl:"Tis"}]},
+{n:16,nm:"Václav Záruba",st:"v",oc:"domkář",src:["Z05","Z04","Z06","I06","E01"],ev:[{t:"b",d:"20.6.1848",pl:"Libice nad Doubravou",h:"38"},{t:"m",d:"15.8.1871",pl:"Lány",x:"ženich 23 let"},{t:"r",pl:"Libice nad Doubravou",h:"86"},{t:"d",d:"12.2.1915",pl:"Libice nad Doubravou",h:"86",x:"podle indexu – ověřit v knize G, str. 152"}]},
+{n:17,nm:"Anna Zárubová",r:"Křivská",st:"v",src:["V01","Z03","Z04","I09"],ev:[{t:"b",d:"17.6.1851",pl:"Lány",h:"22",x:"křest 18. 6."},{t:"d",d:"5.4.1905",pl:"Libice nad Doubravou",h:"86",x:"v indexu nenalezeno – ověřit"}]},
+{n:18,nm:"Jan (Johann) Groh",st:"v",src:["V02","Z02"],ev:[{t:"r",d:"1883",pl:"Velká Borovnice",h:"38"},{t:"r",d:"1905",pl:"Libice nad Doubravou",h:"58"}]},
+{n:19,nm:"Marie Grohová",r:"Tůmová",st:"x",src:["V02","Z02","E07","E08","E09"],ev:[{t:"b",d:"1864",pl:"Vrchovina",h:"43",x:"výpisy uvádějí 4. 2., 5. 2. i 4. 7. 1864"}],no:"Rodina z Vrchoviny č. 43; „Vrchlabí“ v sešitu je sporné. Neuzavřeno bez jejího křtu."},
+{n:20,nm:"Josef Hospodka",st:"v",oc:"majitel hospodářství, měšťan",src:["V06","V05","V04","E10"],ev:[{t:"b",d:"22.1.1851",pl:"Chotěboř",h:"381",x:"křest 23. 1."},{t:"m",d:"18.2.1879",x:"datum zapsáno v úmrtním zápisu; oddavky hledat podle příslušnosti Nejepína"},{t:"d",d:"6.3.1908",pl:"Chotěboř",h:"381",x:"57 let, zápal průdušek, pohřeb 8. 3. (v sešitu chybně srpen)"}]},
+{n:21,nm:"Anna Hospodková",r:"Vaňková",st:"o",src:["V04","E14","E15","E16"],ev:[{t:"b",d:"25.2.1854",pl:"Nejepín",h:"11",x:"sčítání uvádějí 24. 2. 1854"},{t:"d",d:"23.5.1937",x:"rodinný údaj"}]},
+{n:22,nm:"Vojtěch Šusser",st:"v",oc:"kovářský mistr",src:["V03"],ev:[{t:"r",pl:"Pohled",h:"13"}]},
+{n:23,nm:"Marie Šusserová",r:"Fišerová",st:"v",src:["V03"],ev:[{t:"r",pl:"Kojčice",h:"8",x:"původ"}]},
+{n:24,nm:"Josef Pártl",st:"v",oc:"hospodský",src:["P01"],ev:[{t:"b",d:"20.2.1866",pl:"Babice",h:"1",x:"křest 21. 2."},{t:"m",x:"chybí – cca 1895–99"}]},
+{n:25,nm:"Františka Pártlová",r:"Kubátová",st:"v",src:["P02"],ev:[{t:"b",d:"25.2.1876",pl:"Babice",h:"2"}]},
+{n:26,nm:"Jan Čapek",st:"v",oc:"rolník",src:["P03"],ev:[{t:"b",d:"4.5.1865",pl:"Babice",h:"22",x:"křest 7. 5."},{t:"m",d:"14.11.1893",pl:"Lipnice nad Sázavou"}]},
+{n:27,nm:"Marie Čapková",r:"Švecová",st:"s",src:["F01"],ev:[{t:"b",d:"28.10.1872",pl:"Broumova Lhota",h:"5"}]},
+{n:28,nm:"Václav Šindelář",st:"m",ev:[{t:"b",d:"1881"},{t:"d",d:"1962"}]},
+{n:29,nm:"Františka Šindelářová",r:"?",st:"m",ev:[{t:"b",d:"1886"},{t:"d",d:"1948"}],no:"„Františka“ je křestní jméno; rodné příjmení chybí."},
+{n:30,nm:"Doležal",st:"m",oc:"starosta",ev:[{t:"r",pl:"Tis",h:"6"}],no:"Ověřit i v obecní kronice Tisu."},
+{n:31,nm:"Doležalová",r:"Krajíčková",st:"m",ev:[{t:"r",pl:"Tis",h:"6"}]},
+{n:32,nm:"Augustin Záruba",st:"v",oc:"krejčovský mistr",src:["Z08","Z07","I02","I03","I07"],ev:[{t:"b",d:"3.8.1812",pl:"Libice nad Doubravou",h:"49"},{t:"m",d:"8.5.1844",pl:"Libice nad Doubravou",h:"11",x:"31 let"},{t:"r",d:"1848",pl:"Libice nad Doubravou",h:"38"},{t:"d",d:"20.3.1866",pl:"Libice nad Doubravou",x:"podle indexu; tuberkulózu nelze potvrdit"}]},
+{n:33,nm:"Kateřina Zárubová",r:"Slanařová",st:"v",src:["V08","Z07","I08","I11"],ev:[{t:"b",d:"27.9.1822",pl:"Libice nad Doubravou",h:"35"},{t:"d",d:"1.5.1863",pl:"Libice nad Doubravou",x:"podle indexu"}]},
+{n:34,nm:"František Křivský",st:"v",oc:"domkář",src:["V01","Z04"],ev:[{t:"r",d:"1851",pl:"Lány",h:"22"},{t:"r",d:"1871",pl:"Lány",h:"7"}]},
+{n:35,nm:"Anna Křivská",r:"Šitská / Štická",st:"x",src:["V01","Z03","Z04"],no:"Čtení příjmení se v zápisech liší. Poběřice nelze potvrdit, roku 1851 možná Paběnice. Ověřit sňatkem s Františkem."},
+{n:36,nm:"Franz Groh",st:"v",src:["V02"],ev:[{t:"r",pl:"Velká Borovnice",h:"38"}]},
+{n:37,nm:"Veronika Grohová",r:"?",st:"p",src:["V02"],no:"Jméno ze křtu vnučky 1883; příjmení ověřit."},
+{n:38,nm:"Josef Tůma",st:"v",src:["V02","Z02"],ev:[{t:"r",pl:"Vrchovina",h:"43"}]},
+{n:39,nm:"Marie Tůmová",r:"Hampel",st:"p",src:["V02"],ev:[{t:"r",pl:"Třtice",h:"6",x:"čtení německého zápisu nejisté"}]},
+{n:40,nm:"Josef Hospodka",st:"v",oc:"měšťan",src:["V04","V06"],ev:[{t:"r",pl:"Chotěboř"}],no:"Otec Josefa nar. 1851. Údaj „Kašpar“ z jiného stromu nepřijat."},
+{n:41,nm:"Marie Hospodková",r:"Fialová",st:"x",src:["V04","V06","V07"],no:"1888 uvedena jako dcera Josefa Fialy; ve křtu 1851 čteny u matky rodiče Jan Fiala a Barbora. Vyřešit sňatkem Hospodka–Fialová před lednem 1851."},
+{n:42,nm:"Josef Vaněk",st:"v",oc:"rolník",src:["V04"],ev:[{t:"r",pl:"Nejepín",h:"11"}]},
+{n:43,nm:"Anna Vaňková",r:"Piskačová",st:"v",src:["V04"]},
+{n:48,nm:"Josef Pártl",st:"p",oc:"hospodský",src:["P01","F01"],ev:[{t:"b",d:"3.5.1830",pl:"Babice",h:"1"},{t:"m",x:"chybí – cca 1864–65"}],no:"Jako otec doložen v zápisu syna 1866; vlastní data ověřit."},
+{n:49,nm:"Magdalena Pártlová",r:"Adamcová",st:"p",src:["P01","F01"],ev:[{t:"b",d:"7.8.1843",pl:"Michalovice",h:"22"}]},
+{n:50,nm:"Josef Kubát",st:"p",oc:"půlník",src:["P02","F01"],ev:[{t:"b",d:"10.11.1840",pl:"Babice",h:"2"},{t:"m",d:"18.2.1868",pl:"Světlá nad Sázavou"}]},
+{n:51,nm:"Marie Kubátová",r:"Trtíková",st:"p",src:["P02","F01"],ev:[{t:"b",d:"14.3.1850",pl:"Nová Ves",h:"22",x:"při svatbě by jí bylo 17"}]},
+{n:52,nm:"Václav Čapek",st:"p",oc:"rolník",src:["P03","F01"],ev:[{t:"b",d:"15.10.1842",pl:"Babice",h:"22"},{t:"m",x:"chybí – cca 1863–65"}]},
+{n:53,nm:"Marie Čapková",r:"Endrle",st:"p",src:["P03","F01"],ev:[{t:"b",d:"14.3.1843",pl:"Vadín",h:"3"}]},
+{n:54,nm:"Josef Švec",st:"s",oc:"půlník",src:["F01"],ev:[{t:"b",d:"15.3.1846",pl:"Broumova Lhota",h:"2"},{t:"m",d:"15.11.1870",pl:"Lipnice nad Sázavou"},{t:"d",d:"14.3.1924",pl:"Broumova Lhota",h:"5"}]},
+{n:55,nm:"Anna Švecová",r:"Šoulová",st:"s",src:["F01"],ev:[{t:"b",d:"19.1.1848",pl:"Meziklasí",h:"2"},{t:"d",d:"19.10.1922",pl:"Vitonín",h:"1"}]},
+{n:64,nm:"Antonín Záruba",st:"p",oc:"krejčovský mistr",src:["Z11","Z09","Z10","Z25","Z26","Z27","I01","I02"],ev:[{t:"b",d:"14.12.1786",pl:"Libice nad Doubravou",h:"49",x:"nejspíše – při svatbě čten věk 27"},{t:"m",d:"12.4.1812",pl:"Libice nad Doubravou",h:"49"},{t:"r",d:"1836",pl:"Libice nad Doubravou",h:"38"},{t:"d",d:"10.2.1845",pl:"Libice nad Doubravou",h:"38",x:"58 let, pohřeb 13. 2."}],no:"Otec Jakub jmenován přímo (Z10). Jmenovec z 1794 má jiného otce."},
+{n:65,nm:"Anna Zárubová",r:"Málková",st:"v",src:["Z09","Z10","Z07"],ev:[{t:"b",d:"cca 1790",x:"při svatbě 22 let"}]},
+{n:66,nm:"Jan Slanař",st:"v",oc:"rolník / čtvrtník",src:["V08","Z07"],ev:[{t:"r",d:"1822",pl:"Libice nad Doubravou",h:"35"},{t:"r",d:"1844",pl:"Libice nad Doubravou",h:"11"}]},
+{n:67,nm:"Magdaléna Slanařová",r:"Králová",st:"v",src:["V08","Z07"],ev:[{t:"r",pl:"Chlumek",h:"1",x:"původ"}]},
+{n:68,nm:"Jan Křivský",st:"p",src:["V01"],ev:[{t:"r",pl:"Lány",h:"1?"}]},
+{n:69,nm:"Dorota Křivská",r:"Michalová",st:"v",src:["V01"],ev:[{t:"r",pl:"Víska",h:"10",x:"původ"}]},
+{n:70,nm:"Josef Šitský / Štický",st:"x",oc:"mlynář",src:["V01","Z03","Z04"],ev:[{t:"r",pl:"Předboř",h:"6"}],no:"Roku 1851 patrně jiná obec – nevyvozovat z ní rodiště dcery."},
+{n:71,nm:"Anna Šitská",r:"Nováková",st:"p",src:["V01"],ev:[{t:"b",d:"1795",pl:"Skupice",x:"rok bez dokladu"}]},
+{n:80,nm:"Václav Hospodka",st:"v",src:["V06"],no:"Jmenován jako děd ve křtu 1851."},
+{n:82,nm:"Jan Fiala",st:"p",oc:"zedník",src:["V06","V07"],ev:[{t:"r",pl:"Chotěboř",h:"449"}],no:"Ve křtu 1851 čten jako otec matky; roku 1888 je ale uveden Josef Fiala. Zároveň je otcem Josefa Fialy (sňatek 1863) – ten by tak mohl být Mariin bratr."},
+{n:83,nm:"Barbora Fialová",r:"Vorlová?",st:"p",src:["V06","V07"],ev:[{t:"r",pl:"Chotěboř"}],no:"Rodné příjmení vyžaduje přesnější čtení."},
+{n:84,nm:"Vaněk (Dalibor?)",st:"o",oc:"rolník",ev:[{t:"r",pl:"Nejepín",h:"11"}],no:"Jméno ani povolání nepotvrzeny. Ověřit sňatkem Josefa Vaňka s Annou."},
+{n:85,nm:"Vaňková (Ladibora?)",r:"Doležálková",st:"o",no:"Jméno nejisté. Poznámku „1854 po smrti“ nelze bez zápisu vykládat."},
+{n:86,nm:"Michal Piskač",st:"v",src:["V04"],ev:[{t:"r",pl:"Vepříkov",h:"18"}]},
+{n:87,nm:"Piskačová (Dana/Jana?)",st:"o",ev:[{t:"r",pl:"Vepříkov",h:"9"}],no:"Ani jméno, ani rodné příjmení nepotvrzeny."},
+{n:96,nm:"Josef Pártl",st:"p",oc:"hospodský",src:["P06","P01","F01"],ev:[{t:"b",d:"27.1.1799",pl:"Babice",h:"13",x:"zápis nalezen, příjmení hůře čitelné"},{t:"m",d:"23.11.1824",pl:"Šlapanov"},{t:"d",d:"28.7.1842",pl:"Babice",h:"1"}]},
+{n:97,nm:"Marie Pártlová",r:"Pejchlová",st:"s",src:["F01"],ev:[{t:"b",d:"20.8.1804",pl:"Vysoká",h:"39"}]},
+{n:98,nm:"Josef Adamec",st:"p",oc:"rolník",src:["P01","F01"],ev:[{t:"b",d:"14.12.1795",pl:"Michalovice",h:"22"},{t:"m",d:"28.5.1815",pl:"Krásná Hora",x:"ženich 19 let – vyhledat originál"},{t:"d",d:"5.1.1872",pl:"Michalovice",h:"22"}]},
+{n:99,nm:"Magdalena Adamcová",r:"Balounová",st:"x",src:["F01"],ev:[{t:"b",d:"29.7.1799",pl:"Michalovice",h:"18"},{t:"d",d:"22.12.1877",pl:"Michalovice",h:"22"}],no:"Při svatbě 1815 by jí bylo 15 a dceru by porodila ve 44 letech. Prověřit křest a sňatek."},
+{n:100,nm:"Martin Kubát",st:"p",oc:"půlník",src:["P04","P02","F01"],ev:[{t:"b",d:"7.11.1812",pl:"Bratroňov",h:"10",x:"matrika při svatbě uvádí 20 let – ověřit křest"},{t:"m",d:"24.1.1832",pl:"Bratroňov",h:"10",x:"sňatek doložen, farnost Krásná Hora"}]},
+{n:101,nm:"Kateřina Kubátová",r:"Beránková",st:"p",src:["P04","P02","F01"],ev:[{t:"b",d:"1.1.1817",pl:"Babice",h:"2",x:"při svatbě zapsáno 16 let – ověřit křest"}]},
+{n:102,nm:"Josef Trtík",st:"p",oc:"čtvrtník",src:["P02","F01"],ev:[{t:"b",d:"10.12.1816",pl:"Nová Ves",h:"22"},{t:"m",d:"27.1.1839",pl:"Světlá nad Sázavou"},{t:"d",d:"16.12.1882",pl:"Nová Ves",h:"22"}]},
+{n:103,nm:"Anna Trtíková",r:"Pavelková",st:"p",src:["P02","F01"],ev:[{t:"b",d:"29.9.1817",pl:"Nová Ves",h:"32"},{t:"d",d:"11.8.1870",pl:"Nová Ves",h:"22"}]},
+{n:104,nm:"Jan Čapek",st:"p",oc:"rolník",src:["P05","P03","F01"],ev:[{t:"b",d:"6.3.1810",pl:"Babice",h:"22"},{t:"m",d:"28.2.1832",pl:"Babice",h:"22",x:"sňatek doložen, farnost Krásná Hora; zapsáno 22 a 21 let"}]},
+{n:105,nm:"Magdalena Čapková",r:"Čapková",st:"p",src:["P05","F01"],ev:[{t:"b",d:"30.4.1811",pl:"Bratroňov",h:"3"}]},
+{n:106,nm:"Jan Endrle",st:"s",oc:"rolník",src:["F01"],ev:[{t:"b",d:"24.12.1805",pl:"Vadín",h:"3"},{t:"m",d:"15.11.1830",pl:"Krásná Hora"}]},
+{n:107,nm:"Magdalena Endrle",r:"Bártlová",st:"s",src:["F01"],ev:[{t:"b",d:"22.7.1808",pl:"Zdislavice",h:"7"}]},
+{n:108,nm:"Josef Švec",st:"s",oc:"sedlák",src:["F01"],ev:[{t:"b",d:"29.12.1812",pl:"Broumova Lhota",h:"2"},{t:"m",d:"22.11.1837",pl:"Lipnice nad Sázavou"},{t:"d",d:"30.10.1874",pl:"Broumova Lhota",h:"2"}]},
+{n:109,nm:"Františka Švecová",r:"Prokšová",st:"s",src:["F01"],ev:[{t:"b",d:"6.8.1815",pl:"Dolní Dvůr",h:"94"},{t:"d",d:"4.6.1899",pl:"Broumova Lhota",h:"2"}]},
+{n:110,nm:"Vincenc Šoula",st:"o",oc:"mlynář",src:["F01"],ev:[{t:"b",d:"9.2.1826",pl:"Lipnička",h:"11"},{t:"m",d:"13.2.1844",pl:"Světlá nad Sázavou",x:"oba velmi mladí (18 a 16) – vyhledat originál"},{t:"d",d:"15.8.1858",pl:"Meziklasí",h:"2"}]},
+{n:111,nm:"Anna Šoulová",r:"Prosová",st:"o",src:["F01"],ev:[{t:"b",d:"23.3.1827",pl:"Lipnička",h:"11"},{t:"d",d:"27.2.1892",pl:"Meziklasí",h:"2"}],no:"Stejné číslo domu jako manžel – možná zkopírované."},
+{n:128,nm:"Jakub Záruba",st:"v",oc:"krejčí",src:["Z13","Z12","Z28","Z30","Z10","I04","I10"],ev:[{t:"b",d:"22.7.1754",pl:"Libice nad Doubravou",x:"křest"},{t:"m",d:"10.10.1780",pl:"Libice nad Doubravou",h:"23",x:"index uvádí 10. 9."},{t:"r",pl:"Libice nad Doubravou",h:"49"},{t:"d",d:"27.12.1823",pl:"Libice nad Doubravou",h:"49",x:"zapsáno 67 let, z křtu vychází 69"}]},
+{n:129,nm:"Anna Zárubová",r:"z Chotěboře",st:"p",src:["Z12","Z29","Z10","Z30"],ev:[{t:"b",d:"cca 1759",x:"z věku při úmrtí"},{t:"d",d:"7.1.1827",pl:"Libice nad Doubravou",h:"49",x:"vdova, 68 let; den čten pravděpodobně"}],no:"Dcera zemřelého Jana z Chotěboře; rodné příjmení zatím otevřené."},
+{n:130,nm:"Josef Málek",st:"v",oc:"vrchnostenský kočí",src:["Z07","Z10"],ev:[{t:"r",pl:"Libice nad Doubravou",h:"55"}]},
+{n:134,nm:"Jiří Král",st:"v",src:["V08"],ev:[{t:"r",pl:"Chlumek",h:"1"}]},
+{n:138,nm:"Matěj Michal",st:"v",src:["V01"],ev:[{t:"r",pl:"Víska",h:"10"}]},
+{n:142,nm:"Josef Novák",st:"v",src:["V01"],ev:[{t:"r",pl:"Skupice"}]},
+{n:166,nm:"Jiří Vorel / Vopel",st:"x",oc:"soukeník",src:["V06","V07"],ev:[{t:"r",pl:"Chotěboř",h:"356"}],no:"Roku 1863 spíše Vorel, č. 356. Porovnat s křtem Barbory."},
+{n:170,nm:"Doležálek (Dalibor?)",st:"o",ev:[{t:"r",pl:"Chotěboř",h:"2"}],no:"Křestní jméno sporné."},
+{n:172,nm:"Jakub Piskač?",st:"o",ev:[{t:"r",pl:"Vepříkov",h:"9"}],no:"Příjmení i vazba nejisté."},
+{n:256,nm:"Petr Záruba",st:"v",oc:"krejčí",src:["Z16","Z14","Z15","Z13"],ev:[{t:"b",d:"29.6.1729",pl:"Libice nad Doubravou",x:"křest"},{t:"m",d:"19.11.1752",pl:"Libice nad Doubravou",x:"pravděpodobný; zápis přeškrtnutý"},{t:"m",d:"18.11.1764",pl:"Libice nad Doubravou",x:"jako vdovec – druhé manželství"}]},
+{n:257,nm:"Alžběta Zárubová",r:"?",st:"p",src:["Z14","Z13"],no:"Jméno čteno nejistě; příjmení nečitelné."},
+{n:512,nm:"Tomáš Záruba",st:"v",src:["Z17","Z16","Z15","Z22","Z23"],ev:[{t:"m",d:"19.11.1715",pl:"Libice nad Doubravou"},{t:"d",d:"před 11.1764",x:"roku 1764 už nežil"}],no:"Vlastní syn Jiřího ze vsi Libice. Datum 28. 10. 1691 patří jinému Tomášovi (ze Studence)."},
+{n:513,nm:"Terezie Zárubová",r:"z Horního Studence",st:"p",src:["Z17","Z16"],ev:[{t:"r",pl:"Horní Studenec",x:"původ"}],no:"Dcera Jana z Horního Studence; příjmení nejisté."},
+{n:1024,nm:"Jiří Záruba",st:"p",src:["Z17","Z18","Z19","Z20","Z21","Z24","I05"],ev:[{t:"r",pl:"Libice nad Doubravou",x:"jmenován 1715"},{t:"m",d:"14.2.1683",pl:"Libice nad Doubravou",x:"možný – s Kateřinou z Lánů"},{t:"m",d:"18.2.1708",pl:"Libice nad Doubravou",x:"možný – jako vdovec s Markétou"}],no:"Nejstarší jmenovaný předek linie. Datum narození ani manželku bezpečně nepřiděluji."},
+/* nepřipojené – drženo odděleně */
+{n:90001,det:1,br:5,nm:"Josef Fiala",st:"x",oc:"zedník, vysloužilý voják",src:["V07"],ev:[{t:"b",d:"cca 1838"},{t:"m",d:"3.2.1863",pl:"Chotěboř",h:"432"}],no:"Syn Jana Fialy a Barbory. Nemůže být otcem Marie Hospodkové; možná její bratr.",rel:"syn Jana Fialy (č. 82), manžel Julie Krajinové"},
+{n:90002,det:1,br:5,nm:"Julie Fialová",r:"Krajinová",st:"x",src:["V07"],ev:[{t:"b",d:"cca 1830",pl:"Krchlebská Lhota",x:"rok odhadem"}],rel:"manželka Josefa Fialy, dcera Stanislava Krajiny"},
+{n:90003,det:1,br:5,nm:"Stanislav Krajina",st:"v",oc:"hospodský",src:["V07"],ev:[{t:"r",pl:"Krchlebská Lhota",h:"1",x:"působení rodiny"}],rel:"otec Julie Krajinové"},
+{n:90004,det:1,br:5,nm:"Johanna Krajinová",r:"Žáčková",st:"v",src:["V07"],rel:"matka Julie Krajinové"},
+{n:90005,det:1,br:5,nm:"František Žáček",st:"p",oc:"mistr krejčovský",src:["V07"],ev:[{t:"r",pl:"Praha"}],rel:"otec Johanny Žáčkové"}
+];
+
+/* Rodokmen – data, verze 2026-12-12 (revize podle matrik v ARON) */
+window.RODOKMEN = {
+updated: "2026-12-12 (revize)",
+persons: window.RODOKMEN_P,
+places: {
+"Libice nad Doubravou":{q:"Libice nad Doubravou"},
+"Chotěboř":{q:"Chotěboř",ll:[49.7207,15.6702]},
+"Pohled":{q:"Pohled, okres Havlíčkův Brod"},
+"Nejepín":{q:"Nejepín"},
+"Vepříkov":{q:"Vepříkov"},
+"Kojčice":{q:"Kojčice"},
+"Velká Borovnice":{q:"Velká Borovnice"},
+"Vrchovina":{q:"Vrchovina, Nová Paka"},
+"Třtice":{q:"Třtice, Nová Paka"},
+"Lány":{q:"Lány, Libice nad Doubravou"},
+"Víska":{q:"Víska, okres Havlíčkův Brod"},
+"Předboř":{q:"Předboř, okres Havlíčkův Brod"},
+"Skupice":{q:"Skupice"},
+"Horní Studenec":{q:"Studenec, Libice nad Doubravou"},
+"Chlumek":{q:"Chlumek, okres Havlíčkův Brod"},
+"Krchlebská Lhota":{q:"Krchlebská Lhota"},
+"Praha":{q:"Praha",ll:[50.0755,14.4378]},
+"Kněž":{q:"Kněž, okres Havlíčkův Brod"},
+"Tis":{q:"Tis, okres Havlíčkův Brod"},
+"Babice":{q:"Babice, Lipnice nad Sázavou"},
+"Michalovice":{q:"Michalovice, Havlíčkův Brod"},
+"Bratroňov":{q:"Bratroňov"},
+"Nová Ves":{q:"Nová Ves, Světlá nad Sázavou"},
+"Vadín":{q:"Vadín"},
+"Broumova Lhota":{q:"Broumova Lhota"},
+"Meziklasí":{q:"Meziklasí"},
+"Vitonín":{q:"Vitonín"},
+"Lipnička":{q:"Lipnička, Světlá nad Sázavou"},
+"Dolní Dvůr":{q:"Dolní Dvůr, okres Havlíčkův Brod"},
+"Vysoká":{q:"Vysoká, Havlíčkův Brod"},
+"Zdislavice":{q:"Zdislavice, okres Havlíčkův Brod"},
+"Šlapanov":{q:"Šlapanov"},
+"Krásná Hora":{q:"Krásná Hora, okres Havlíčkův Brod"},
+"Lipnice nad Sázavou":{q:"Lipnice nad Sázavou",ll:[49.6136,15.4139]},
+"Světlá nad Sázavou":{q:"Světlá nad Sázavou",ll:[49.6681,15.4040]},
+"Havlíčkův Brod":{q:"Havlíčkův Brod",ll:[49.6079,15.5807]}
+},
+tasks: [
+{k:"x",t:"Hospodka × Fialová: sňatek před lednem 1851",d:"Rozhodne, zda byla Marie dcerou Jana, nebo Josefa Fialy (křest 1851 vs. 1888). Pár Fiala–Krajinová (1863) držet odděleně.",w:[41,40,82]},
+{k:"g",t:"Oddavky Josefa Hospodky a Anny Vaňkové 18. 2. 1879",d:"Datum je známé z úmrtního zápisu. Hledat podle příslušnosti Nejepína (farnost nevěsty).",w:[20,21]},
+{k:"o",t:"Anna Vaňková – narození 24., nebo 25. 2. 1854?",d:"Ověřit křest v Nejepíně; tím se potvrdí i její matka (Piskačová) a otcové jména.",w:[21,84,85]},
+{k:"g",t:"Zárubové: spojit Tomáše (sňatek 1715) s Jiřím a jeho ženou",d:"Křty bez příjmení v Libici 1683–1700, kmotři sourozenců, pohřeb Kateřiny před 1708, gruntovní a sirotčí knihy panství. Pro 17. století soupis poddaných 1651 a berní rula 1654.",w:[512,1024]},
+{k:"o",t:"Antonín Záruba: věk a dům",d:"Narození 14. 12. 1786 podporuje úmrtí (58 let), při svatbě čten věk 27. Pozemkové knihy pro domy č. 49 a 38; kdo převzal č. 49 po smrti vdovy 1827.",w:[64,128,129]},
+{k:"o",t:"Úmrtí v Libici po roce 1861 – kniha G",d:"Strany 6 (Kateřina), 19 (Augustin), 152 (Václav). U Anny Křivské a Marie Grohové nejprve zjistit místo úmrtí – mohou být jinde.",w:[33,32,16,17,9]},
+{k:"x",t:"Marie Grohová: úmrtí",d:"Údaje v sešitu se kryjí s Annou Hospodkovou; rodinný záznam uvádí 28. 8. 1969.",w:[9,11]},
+{k:"o",t:"Josef Záruba: úmrtí 1946?",d:"Jen rodinný strom – ověřit samostatně.",w:[8]},
+{k:"x",t:"Marie Tůmová: křest 1864",d:"Výpisy uvádějí 4. 2., 5. 2. i 4. 7. 1864; rodina z Vrchoviny č. 43.",w:[19,38]},
+{k:"x",t:"Anna Šitská / Štická",d:"Ověřit sňatkem s Františkem Křivským; obec 1851 možná Paběnice.",w:[35,70]},
+{k:"o",t:"Pártlovi: velmi mladé nevěsty",d:"Sňatky Adamec–Balounová (1815) a Šoula–Prosová (1844) vyhledat v originále. U Kubáta a Beránkové ověřit křty.",w:[99,111,101]},
+{k:"g",t:"Pártlovi hlouběji: svatba 23. 11. 1824 v Šlapanově",d:"Zápis narození 1799 (č. 13) nalezen; svatba uvede rodiče a spojí ho s rodinou v č. 1.",w:[96,97]},
+{k:"o",t:"Chybějící sňatky na Pártlově straně",d:"Pártl × Adamcová (cca 1864–65), Pártl × Kubátová (cca 1895–99), Čapek × Endrle (cca 1863–65).",w:[48,24,52]}
+],
+sources: {"Z01": {"o": "Oldřich Záruba", "e": "Index N", "d": "14. 6. 1919", "pl": "Libice č. 31", "f": "Syn Josefa a Marie. Index odkazuje na stranu 6. Rodinnou vazbu podporuje také výpis sčítání z roku 1921. Plný zápis narození jsem neviděl.", "sig": "6001", "sn": "106", "u": "https://aron.vychodoceskearchivy.cz/apu/d85d73de-e05d-48a6-8f57-4bd9a3b04081/dao/d85d73de-e05d-48a6-8f57-4bd9a3b04081/file/8aea2997-35ad-4e48-b781-80b8b76ab42a"}, "Z02": {"o": "Josef Záruba a Marie Grohová", "e": "Sňatek", "d": "28. 11. 1905", "pl": "Libice č. 86", "f": "Josef, krejčovský mistr, narozen 4. 2. 1877, syn Václava a Anny Křivské. Marie narozena 12. 10. 1883 v Borovnici č. 38, dcera Jana Groha a Marie Tůmové. Uveden věk 28 a 22 let.", "sig": "6002", "sn": "51", "u": "https://aron.vychodoceskearchivy.cz/apu/83da5a9c-44b2-4853-b3c7-ffc5db02973b/dao/83da5a9c-44b2-4853-b3c7-ffc5db02973b/file/fce221e7-fa93-4c23-aac1-cc26c5f57a2f"}, "Z03": {"o": "Josef Záruba", "e": "Narození", "d": "4. 2. 1877", "pl": "Libice č. 86", "f": "Otec Václav, syn Augustina Záruby a Kateřiny Slanařové. Matka Anna, dcera Františka Křivského z Lánů č. 7 a Anny, dcery mlynáře Josefa z Předboře č. 6. Křest tentýž den.", "sig": "5362", "sn": "114", "u": "https://aron.vychodoceskearchivy.cz/apu/7fe9a6f9-fa60-415f-955d-8ef0d50b7106/dao/7fe9a6f9-fa60-415f-955d-8ef0d50b7106/file/739a1484-d31b-4e09-b5cc-1a8cf7d1c294"}, "Z04": {"o": "Václav Záruba a Anna Křivská", "e": "Sňatek", "d": "15. 8. 1871", "pl": "Lány a Suchá", "f": "Ženich z Libice č. 38, syn Augustina a Kateřiny, dcery Jana Slanaře. Rodiče Anny jsou František Křivský z Lánů č. 7 a Anna, dcera Josefa Šitského z Předboře č. 6.", "sig": "3002", "sn": "56", "u": "https://aron.vychodoceskearchivy.cz/apu/1b611213-4ced-4d01-b689-a2134b265095/dao/1b611213-4ced-4d01-b689-a2134b265095/file/64d2dd0f-914e-42d3-9ce7-b98eb6e3d16b"}, "Z05": {"o": "Václav Záruba", "e": "Narození", "d": "20. 6. 1848", "pl": "Libice č. 38", "f": "Syn Augustina Záruby, krejčovského mistra, a Kateřiny Slanařové. Zápis uvádí i prarodiče. Č. 86 patří k pozdějšímu bydlišti. Datum má přednost před údajem 22. 7. ve výpisu sčítání.", "sig": "733", "sn": "51", "u": "https://aron.vychodoceskearchivy.cz/apu/7f4df041-4e87-47f2-b267-0fc1f4d4b673/dao/7f4df041-4e87-47f2-b267-0fc1f4d4b673/file/7d02ad48-99d5-403b-bcb9-e674b1364a83"}, "Z06": {"o": "Václav Záruba", "e": "Index Z", "d": "12. 2. 1915", "pl": "Libice č. 86", "f": "Domkář Václav Záruba. Shoda jména, povolání a domu je přesvědčivá. Pro potvrzení totožnosti zbývá zkontrolovat úplný zápis v knize G na straně 152.", "sig": "9941", "sn": "86", "u": "https://aron.vychodoceskearchivy.cz/apu/a20a05e2-a981-4599-a870-be525aa8ef25/dao/a20a05e2-a981-4599-a870-be525aa8ef25/file/fb930765-7c69-484a-8db0-29f5b0cf700e"}, "Z07": {"o": "Augustin Záruba a Kateřina Slanařová", "e": "Sňatek", "d": "8. 5. 1844", "pl": "Libice č. 11", "f": "Augustin, 31 let, syn Antonína Záruby z č. 38 a Anny, dcery Josefa Málka z č. 55. Kateřina, 21 let, dcera Jana Slanaře a Magdalény z rodu Králů z Chlumku č. 1.", "sig": "2999", "sn": "17", "u": "https://aron.vychodoceskearchivy.cz/apu/9f01e1fb-f489-44ec-8315-dc4441332a20/dao/9f01e1fb-f489-44ec-8315-dc4441332a20/file/4b1a38d9-a2c5-43c4-8316-7183ec21da11"}, "Z08": {"o": "Augustin Záruba", "e": "Narození", "d": "3. 8. 1812", "pl": "Libice č. 49", "f": "Jméno otce je přepisované. Datum a dům potvrzují dva indexy. Věk při sňatku v roce 1844 i dům rodičů při svatbě v roce 1812 odpovídají. Původní rok 1813 je odhad.", "sig": "725", "sn": "40", "u": "https://aron.vychodoceskearchivy.cz/apu/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/dao/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/file/03a2deef-c00b-4d48-bc03-bd092d6c01d8"}, "Z09": {"o": "Antonín Záruba a Anna Málková", "e": "Sňatek", "d": "12. 4. 1812", "pl": "Libice č. 49", "f": "Ženich je krejčí. Věk čtu jako 27 a 22 let. Jakub Záruba je uveden u svědků. Pro určení otce ženicha je důležitý pozdější zápis Z10.", "sig": "736", "sn": "13", "u": "https://aron.vychodoceskearchivy.cz/apu/4e0bf623-209b-4d6f-bf48-f49a05b17a33/dao/4e0bf623-209b-4d6f-bf48-f49a05b17a33/file/d18a51e1-25bf-4c87-9191-323664209f08"}, "Z10": {"o": "Josef, další syn Antonína a Anny", "e": "Narození", "d": "13. 7. 1836", "pl": "Libice č. 38", "f": "Otec Antonín Záruba, mistr krejčovský, je synem zemřelého Jakuba a Anny z Chotěboře. Matka Anna je dcerou Josefa Málka z Libice č. 55. Tento Josef je z jiné generace než Josef narozený roku 1877.", "sig": "729", "sn": "62", "u": "https://aron.vychodoceskearchivy.cz/apu/655ba3e7-217b-4cf8-97ff-5770841dbe4f/dao/655ba3e7-217b-4cf8-97ff-5770841dbe4f/file/be7de3d3-dddd-4630-9344-0e6af3d5e0d1"}, "Z11": {"o": "Antonín Záruba", "e": "Narození", "d": "14. 12. 1786", "pl": "Libice, patrně č. 49", "f": "Rodiče Jakub Záruba, krejčí, a Anna. Dům i rodiče ukazují na ženicha z roku 1812. Tomuto dítěti by však v den sňatku bylo 25 let. Jeho věk při úmrtí Z25 naopak přesně souhlasí.", "sig": "725", "sn": "8", "u": "https://aron.vychodoceskearchivy.cz/apu/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/dao/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/file/bb898c91-ba7f-46cc-8f91-f7f5dde69af0"}, "Z12": {"o": "Jakub Záruba a Anna", "e": "Sňatek", "d": "10. 10. 1780", "pl": "Libice č. 23", "f": "Ženich je synem Petra Záruby, krejčího z Libice. Nevěsta je dcerou zemřelého Jana z Chotěboře. Její příjmení ponechávám otevřené. Měsíc čtu v záhlaví jako Octobri, zatímco index I10 uvádí září.", "sig": "735", "sn": "16", "u": "https://aron.vychodoceskearchivy.cz/apu/a170125d-168d-4e4e-a2b4-f15b4827471c/dao/a170125d-168d-4e4e-a2b4-f15b4827471c/file/44d4f373-3b50-4695-8943-edd0fea7ba5e"}, "Z13": {"o": "Jakub Záruba", "e": "Křest", "d": "22. 7. 1754", "pl": "Libice", "f": "Otec Petr Záruba, krejčí, je označen jako syn Tomáše. Jméno matky čtu nejistě jako Alžběta. Souhlasí obec, jméno i otcovo řemeslo ve sňatku z roku 1780. Datum podporuje index.", "sig": "722", "sn": "156", "u": "https://aron.vychodoceskearchivy.cz/apu/db7c5cc6-d80f-4b77-9b07-cfb16cfd6655/dao/db7c5cc6-d80f-4b77-9b07-cfb16cfd6655/file/c3b9c3c9-29c8-417f-842a-44df18d060bc"}, "Z14": {"o": "Petr Záruba a patrně Alžběta", "e": "Sňatek", "d": "19. 11. 1752", "pl": "Libice", "f": "Ženicha čtu jako Petra, syna Tomáše Záruby. Zápis je přeškrtnutý, příjmení nevěsty není bezpečně čitelné. Rodinnou vazbu podporuje křest syna v roce 1754 a další sňatek v roce 1764.", "sig": "722", "sn": "214", "u": "https://aron.vychodoceskearchivy.cz/apu/db7c5cc6-d80f-4b77-9b07-cfb16cfd6655/dao/db7c5cc6-d80f-4b77-9b07-cfb16cfd6655/file/bbbca91e-0e88-4e1b-aad3-277b751a012b"}, "Z15": {"o": "Petr Záruba, vdovec", "e": "Sňatek", "d": "18. 11. 1764", "pl": "Libice", "f": "Vdovec Petr je uveden jako syn zemřelého Tomáše Záruby z Libice. Pokud jde o téhož Petra, tento zápis vymezuje nejzazší možné datum úmrtí jeho otce. Druhou ženu nepřiřazuji k Jakubovi jako matku.", "sig": "723", "sn": "216", "u": "https://aron.vychodoceskearchivy.cz/apu/fb341fdc-c6c6-4ca5-ad04-54055cdfa0b3/dao/fb341fdc-c6c6-4ca5-ad04-54055cdfa0b3/file/33fea21f-21d0-480a-a3a0-933dfff2a486"}, "Z16": {"o": "Petr Záruba", "e": "Křest", "d": "29. 6. 1729", "pl": "Libice", "f": "V rubrice rodičů jsou Tomáš Záruba a Terezie. Stejná dvojice se objevuje při sňatku v roce 1715. Křest uvádím odděleně od data narození, které zápis nerozlišuje.", "sig": "721", "sn": "209", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/68e1ef0e-1987-40bd-b771-2e7a93da3a22"}, "Z17": {"o": "Tomáš Záruba a Terezie", "e": "Sňatek", "d": "19. 11. 1715", "pl": "Libice", "f": "Tomáš je výslovně označen jako vlastní syn Jiřího Záruby ze vsi Libice. Terezie je dcerou Jana z Horního Studence. Zápis „19. 9bris“ odpovídá 19. listopadu. Příjmení nevěsty je nejisté.", "sig": "721", "sn": "255", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/d4d54f9b-a777-496c-bc87-1f5a71c2c90f"}, "Z18": {"o": "Jiří Záruba a Kateřina", "e": "Sňatek", "d": "14. 2. 1683", "pl": "Libice a Lány", "f": "Možný rodičovský pár Tomáše. Jiří je svobodný, Kateřina je dcera Jana z Lánů. Datum se přebírá z předchozího zápisu a ověřuje v indexu. Záznam neuvádí Jiřího rodiče.", "sig": "721", "sn": "217", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/8914d6f3-3303-4998-8ef8-7caff1268e89"}, "Z19": {"o": "Jan, syn Jiřího a Kateřiny", "e": "Křest", "d": "13. 2. 1684", "pl": "Libice", "f": "Doklad o dětech manželů z Libice. K potvrzení, že jde také o Tomášovy rodiče, schází jeho křest nebo jiný přímý doklad.", "sig": "721", "sn": "18", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/a7984b1d-e228-40e3-9176-5cb097831a34"}, "Z20": {"o": "Jiří Záruba a Markéta", "e": "Sňatek", "d": "18. 2. 1708", "pl": "Libice", "f": "Ženich je vdovec z Libice. Může jít o další sňatek ženicha z roku 1683. Předchozí žena není jmenována, takže totožnost nelze bezpečně uzavřít.", "sig": "721", "sn": "241", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/24bcf211-93db-4068-9c40-e4b695080800"}, "Z21": {"o": "Jan, syn Jiřího Záruby", "e": "Sňatek", "d": "9. 2. 1710", "pl": "Libice", "f": "Ženich je synem Jiřího z Libice. Časově by mohl odpovídat dítěti ze zápisu Z19. Možné sourozenectví s Tomášem zůstává pracovní hypotézou.", "sig": "721", "sn": "245", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/16c3d9a6-7d0f-430a-aaa0-eb19495f1418"}, "Z22": {"o": "Tomáš Záruba ze Studence", "e": "Křest", "d": "28. 10. 1691", "pl": "Studenec", "f": "Tento Tomáš je synem Matěje a Doroty. Ženich z roku 1715 je synem Jiřího. Studenecké datum proto do přímé linie nepřebírám.", "sig": "721", "sn": "37", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/dao/f284f50a-d5f7-4caf-89a1-51d3df8b7e80/file/60921f82-dd26-4bab-ae89-8a0663004701"}, "Z23": {"o": "Dva Tomášové ze Studence", "e": "Index N", "d": "1662 a 1691", "pl": "Studenec", "f": "Index uvádí 3. 12. 1662 a 28. 10. 1691. Starší datum nemá ověřenou vazbu na Jiřího. Mladší zápis patří jiné dvojici rodičů. V indexu je také Petr z Libice z roku 1729.", "sig": "2749", "sn": "123", "u": "https://aron.vychodoceskearchivy.cz/apu/a68c8d98-5802-45ce-bc49-3c9ade8aceca/dao/a68c8d98-5802-45ce-bc49-3c9ade8aceca/file/fbbe0e22-3416-4b02-a98b-16f56a13c5be"}, "Z24": {"o": "Jmenovci Jiřího Záruby", "e": "Index N", "d": "1660 a 1679", "pl": "Studenec a další obce", "f": "Záznam ze 14. 3. 1660 ve Studenci není dostatečným podkladem pro přiřazení ženichovi z roku 1683. Jiří narozený 10. 4. 1679 by byl při tomto sňatku tříletý.", "sig": "2749", "sn": "122", "u": "https://aron.vychodoceskearchivy.cz/apu/a68c8d98-5802-45ce-bc49-3c9ade8aceca/dao/a68c8d98-5802-45ce-bc49-3c9ade8aceca/file/e484bdc2-c671-49dc-ad10-fa7db5c0b1d5"}, "Z25": {"o": "Antonín Záruba, krejčovský mistr", "e": "Úmrtí", "d": "10. 2. 1845", "pl": "Libice č. 38", "f": "Úmrtí v 58 letech, pohřeb 13. 2. Souhlasí povolání i dům uvedený u sňatku syna Augustina. Antonín narozený 14. 12. 1786 by měl v den úmrtí právě 58 let. Tento zápis podporuje ztotožnění mnohem lépe než samotný věk při svatbě.", "sig": "3003", "sn": "16", "u": "https://aron.vychodoceskearchivy.cz/apu/670445ec-b8cc-4479-bcbb-2fe9fc5a1da3/dao/670445ec-b8cc-4479-bcbb-2fe9fc5a1da3/file/43756478-5937-4d0d-b25a-f79e047ef653"}, "Z26": {"o": "Jiný Antonín Záruba", "e": "Narození", "d": "1. 4. 1794", "pl": "Libice č. 26", "f": "V kolonce otce je Josef, nikoli Jakub. Tohoto jmenovce lze vyloučit pro otce Augustina díky údajům o rodičích v zápisu Z10.", "sig": "725", "sn": "17", "u": "https://aron.vychodoceskearchivy.cz/apu/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/dao/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9/file/53a74953-5c88-4e39-94d0-b77d9731d15b"}, "Z27": {"o": "Další Antonín Záruba", "e": "Úmrtí", "d": "16. 11. 1846", "pl": "Libice č. 28", "f": "Zde je zapsán věk 50 let a jiný dům. Tento zápis nepřiřazuji ke krejčovskému mistrovi z č. 38. Nelze z něj ani bezpečně ztotožnit muže s dítětem z roku 1794.", "sig": "3003", "sn": "18", "u": "https://aron.vychodoceskearchivy.cz/apu/670445ec-b8cc-4479-bcbb-2fe9fc5a1da3/dao/670445ec-b8cc-4479-bcbb-2fe9fc5a1da3/file/165251de-236b-44d6-b8b2-e2019c362e75"}, "Z28": {"o": "Jakub Záruba", "e": "Úmrtí", "d": "27. 12. 1823", "pl": "Libice č. 49", "f": "V zápisu čtu věk 67 let, který ukazuje přibližně k roku 1756. Jakubovi pokřtěnému v červenci 1754 by bylo 69 let. Dům, řemeslo a následné zápisy podporují jeho totožnost, rozdíl dvou let zůstává.", "sig": "739", "sn": "24", "u": "https://aron.vychodoceskearchivy.cz/apu/fcc3c4b4-a703-49a8-b4b3-c86b6303da2e/dao/fcc3c4b4-a703-49a8-b4b3-c86b6303da2e/file/e40b24c5-4623-44cf-a96a-2c31fb62f2ab"}, "Z29": {"o": "Anna Zárubová, vdova", "e": "Úmrtí", "d": "leden 1827", "pl": "Libice č. 49", "f": "Den čtu pravděpodobně jako 7. ledna, věk 68 let. Shoda domu a označení vdovy po krejčím ukazují na Jakubovu manželku. Její rodné příjmení z tohoto zápisu neplyne.", "sig": "739", "sn": "26", "u": "https://aron.vychodoceskearchivy.cz/apu/fcc3c4b4-a703-49a8-b4b3-c86b6303da2e/dao/fcc3c4b4-a703-49a8-b4b3-c86b6303da2e/file/3aa8ba8b-63c4-43a7-91c6-c09843e7f3f5"}, "Z30": {"o": "Josefa Zárubová a její prarodiče", "e": "Narození", "d": "červenec 1829", "pl": "Libice č. 49", "f": "Otec dítěte, krejčí Josef Záruba, je synem zemřelého Jakuba a Anny z Chotěboře. Doklad spojuje dům č. 49 se stejnou rodičovskou dvojicí jako u Antonína v zápisu Z10. Josef je patrně Antonínův bratr.", "sig": "729", "sn": "35", "u": "https://aron.vychodoceskearchivy.cz/apu/655ba3e7-217b-4cf8-97ff-5770841dbe4f/dao/655ba3e7-217b-4cf8-97ff-5770841dbe4f/file/267765b0-b94b-4182-be92-4bed5e3dc474"}, "I01": {"o": "Antonín, ruční index", "e": "Index N", "d": "14. 12. 1786", "pl": "Libice č. 49", "f": "Ruční index uvádí dům 49 a stranu 7. To odpovídá mému čtení originálu a domu při sňatku v roce 1812.", "sig": "745", "sn": "69", "u": "https://aron.vychodoceskearchivy.cz/apu/30fb3bbd-5348-467c-ba1d-8cc50b9858ca/dao/30fb3bbd-5348-467c-ba1d-8cc50b9858ca/file/ecadc0c9-7c0a-48e5-97c6-af0cdce08433"}, "I02": {"o": "Antonín a Augustin, strojopis", "e": "Index N", "d": "1786 a 1812", "pl": "Libice", "f": "U Antonína je v tomto pozdějším indexu 29, u Augustina 49. Další Antonín narozený 1. 4. 1794 v č. 26 má podle Z26 jiného otce.", "sig": "2749A", "sn": "121", "u": "https://aron.vychodoceskearchivy.cz/apu/2c04a037-d07c-48f1-840b-56eae5cbd09f/dao/2c04a037-d07c-48f1-840b-56eae5cbd09f/file/9be86809-f603-4d88-bbe6-311b99e42149"}, "I03": {"o": "Augustin, ruční index", "e": "Index N", "d": "3. 8. 1812", "pl": "Libice č. 49", "f": "Znovu se shodují den, rok, č. 49 i strana 46. Jde o pomůcku sestavenou z matriky.", "sig": "745", "sn": "70", "u": "https://aron.vychodoceskearchivy.cz/apu/30fb3bbd-5348-467c-ba1d-8cc50b9858ca/dao/30fb3bbd-5348-467c-ba1d-8cc50b9858ca/file/a5db46cf-82d8-46ce-9edf-661ae91a3eee"}, "I04": {"o": "Jakub, ruční index", "e": "Index N", "d": "22. 7. 1754", "pl": "Libice", "f": "Zápis směřuje na stranu 302. Pro přiřazení je podstatný otec Petr a jeho povolání.", "sig": "744", "sn": "119", "u": "https://aron.vychodoceskearchivy.cz/apu/2069a820-f5b2-4a2f-a342-9734762e1c03/dao/2069a820-f5b2-4a2f-a342-9734762e1c03/file/c0cce9a0-39a5-40e0-9dc9-ff0c886e2228"}, "I05": {"o": "Jiří, index oddaných", "e": "Index O", "d": "14. 2. 1683", "pl": "Libice", "f": "Index potvrzuje den sňatku v zápisu Z18 a odkazuje na stranu 9. Příbuznost s Tomášem nepotvrzuje.", "sig": "746", "sn": "64", "u": "https://aron.vychodoceskearchivy.cz/apu/8cafe8e7-bea5-4489-818b-e2444e1218c6/dao/8cafe8e7-bea5-4489-818b-e2444e1218c6/file/11832caa-07e4-4c39-8466-7f60b5562b09"}, "I06": {"o": "Václav, index narozených", "e": "Index N", "d": "20. 6. 1848", "pl": "Libice", "f": "Podpora data z originálu Z05. Sčítací údaje přepsané v oznámeních mají u dat narození nižší váhu.", "sig": "5363", "sn": "98", "u": "https://aron.vychodoceskearchivy.cz/apu/ad301e33-8d97-4c4b-b58c-782ccde94b38/dao/ad301e33-8d97-4c4b-b58c-782ccde94b38/file/c893fdc1-8c91-42c9-b26a-5ea6fb364efb"}, "I07": {"o": "Augustin Záruba", "e": "Index Z", "d": "20. 3. 1866", "pl": "Libice", "f": "Index odkazuje na G, stranu 19. Jméno, místo i den odpovídají rodinnému podkladu. Příčinu smrti z něj zjistit nelze.", "sig": "3010", "sn": "70", "u": "https://aron.vychodoceskearchivy.cz/apu/4f7cb2f0-cb37-4578-b077-48c1f7ca385f/dao/4f7cb2f0-cb37-4578-b077-48c1f7ca385f/file/5bb514c6-32eb-4b31-9a16-4ca8f8fd5dda"}, "I08": {"o": "Kateřina Zárubová", "e": "Index Z", "d": "1. 5. 1863", "pl": "Libice", "f": "Odkaz na G, stranu 6. Shoda s rodinným podkladem. Index neuvádí rodné příjmení ani jméno manžela.", "sig": "3010", "sn": "70", "u": "https://aron.vychodoceskearchivy.cz/apu/4f7cb2f0-cb37-4578-b077-48c1f7ca385f/dao/4f7cb2f0-cb37-4578-b077-48c1f7ca385f/file/5bb514c6-32eb-4b31-9a16-4ca8f8fd5dda"}, "I09": {"o": "Anna Zárubová, kontrola data", "e": "Index Z", "d": "1904–1906", "pl": "Libice", "f": "V této části indexu jsem nenašel odpovídající úmrtí 5. 4. 1905. Údaj zůstává otevřený. Absence záznamu v indexu sama o sobě datum nevyvrací.", "sig": "9941", "sn": "86", "u": "https://aron.vychodoceskearchivy.cz/apu/a20a05e2-a981-4599-a870-be525aa8ef25/dao/a20a05e2-a981-4599-a870-be525aa8ef25/file/fb930765-7c69-484a-8db0-29f5b0cf700e"}, "I10": {"o": "Jakub, index oddaných", "e": "Index O", "d": "10. 9. 1780", "pl": "Libice", "f": "Zde čtu 10. září. Zápis Z12 na straně 24 je ve skupině nadepsané Octobri, tedy v říjnu. Přednost dávám měsíci v původní matrice, rozpor ponechávám viditelný.", "sig": "746", "sn": "65", "u": "https://aron.vychodoceskearchivy.cz/apu/8cafe8e7-bea5-4489-818b-e2444e1218c6/dao/8cafe8e7-bea5-4489-818b-e2444e1218c6/file/26fe4809-795f-4394-97c0-383832ff9e63"}, "I11": {"o": "Kateřina v rejstříku Slanařových", "e": "Index N", "d": "27. 9. 1822", "pl": "Libice č. 35", "f": "Pod jménem Kateřina je více dětí. Odkaz na E, stranu 11, vedl k zápisu V08, který potvrzuje rodiče. Původní rok 1821 lze opravit.", "sig": "2749A", "sn": "105", "u": "https://aron.vychodoceskearchivy.cz/apu/2c04a037-d07c-48f1-840b-56eae5cbd09f/dao/2c04a037-d07c-48f1-840b-56eae5cbd09f/file/be084df2-e746-45a6-9298-01741e94743b"}, "V01": {"o": "Anna Křivská", "e": "Narození", "d": "17. 6. 1851", "pl": "Lány č. 22", "f": "Křest 18. 6. Otec František, syn Jana Křivského a Doroty, dcery Matěje Michala z Vísky. Matka Anna, dcera mlynáře Josefa a Anny z rodu Nováků ze Skupice. Čtení mlynářova příjmení a obce je nejisté.", "sig": "734", "sn": "93", "u": "https://aron.vychodoceskearchivy.cz/apu/53782933-8f3b-4c8e-9f00-d8cfe77a2d7e/dao/53782933-8f3b-4c8e-9f00-d8cfe77a2d7e/file/12d69ac9-e71f-4bc3-84d2-223a9d2161a5"}, "V02": {"o": "Marie Grohová", "e": "Narození", "d": "12. 10. 1883", "pl": "Borovnice č. 38", "f": "Křest 14. 10. Otec Johann Groh, syn Franze a Veroniky. Matka Marie, dcera Josefa Tůmy z Vrchoviny č. 43 a Marie z rodu Hampel. Sňatek Z02 určuje stejnou nevěstu.", "sig": "10-5", "sn": "148", "u": "https://aron.vychodoceskearchivy.cz/apu/05ac2146-456c-494b-b00b-915d518a87ff/dao/05ac2146-456c-494b-b00b-915d518a87ff/file/f03c00e2-30d8-4db7-8621-c75aaa68d0ba"}, "V03": {"o": "Josef Hospodka a Anna Šusserová", "e": "Sňatek", "d": "18. 11. 1915", "pl": "Pohled", "f": "Josef narozen 19. 6. 1888 v Chotěboři č. 381. Anna narozena 24. 7. 1884 v Pohledu č. 13, komorná na zámku v Chotěboři. Její rodiče jsou kovář Vojtěch a Marie z rodu Fišer z Kojčic č. 8.", "sig": "8726", "sn": "75", "u": "https://aron.vychodoceskearchivy.cz/apu/5fd195c6-d302-403a-a46e-03106dc7c6a5/dao/5fd195c6-d302-403a-a46e-03106dc7c6a5/file/1b41af19-451b-43b8-a10b-6c2123438b1b"}, "V04": {"o": "Josef Hospodka mladší", "e": "Narození", "d": "19. 6. 1888", "pl": "Chotěboř č. 381", "f": "Křest 24. 6. Otec Josef je syn Josefa Hospodky a Marie, dcery Josefa Fialy. Matka Anna je dcera Josefa Vaňka z Nejepína č. 11 a Anny, dcery Michala Piskače z Vepříkova č. 18. Doplněna svatba v Pohledu.", "sig": "2919", "sn": "529", "u": "https://aron.vychodoceskearchivy.cz/apu/d3319402-fda8-40d5-815d-377bdd5fa72b/dao/d3319402-fda8-40d5-815d-377bdd5fa72b/file/a00f7002-6af4-4d40-984a-534e111730fb"}, "V05": {"o": "Josef Hospodka starší", "e": "Úmrtí", "d": "6. 3. 1908", "pl": "Chotěboř č. 381", "f": "Majitel hospodářství zemřel v 57 letech na zápal průdušek. Pohřben 8. 3. V zápisu je narození 22. 1. 1851 i datum oddavek 18. 2. 1879. V sešitu je chybně měsíc srpen.", "sig": "8291", "sn": "176", "u": "https://aron.vychodoceskearchivy.cz/apu/6deb96f2-4b7e-4652-bd8a-c7934166996d/dao/6deb96f2-4b7e-4652-bd8a-c7934166996d/file/94553215-4c6e-4c7a-bf62-0c3c2cac4760"}, "V06": {"o": "Josef Hospodka starší", "e": "Narození", "d": "22. 1. 1851", "pl": "Chotěboř č. 381", "f": "Křest 23. 1. Otec Josef Hospodka, jeho otec Václav. U matky je patrná vazba na Jana Fialu a Barboru. Křestní jméno matky čtu nejistě. Zápis V04 jmenuje u Marie otce Josefa, což je rozpor.", "sig": "676", "sn": "27", "u": "https://aron.vychodoceskearchivy.cz/apu/2a17a3d9-3846-420c-b291-d91f1885fe01/dao/2a17a3d9-3846-420c-b291-d91f1885fe01/file/697420b4-27f4-42d0-9410-dd6575bdae7e"}, "V07": {"o": "Josef Fiala a Julie Krajinová", "e": "Sňatek", "d": "3. 2. 1863", "pl": "Chotěboř č. 432", "f": "Ženich je syn Jana Fialy a Barbory. Nevěsta je dcera Stanislava Krajiny a Johanny z rodu Žáčků. Ženichovi bylo asi 25 let. Roku 1851 byl dospívající, nemohl být otcem tehdejší rodičky.", "sig": "2920", "sn": "61", "u": "https://aron.vychodoceskearchivy.cz/apu/e3cfd313-d456-47a7-9a7e-71088a2885d5/dao/e3cfd313-d456-47a7-9a7e-71088a2885d5/file/a4e54138-bea9-46ce-8dba-12e2143737fb"}, "V08": {"o": "Kateřina Slanařová", "e": "Narození", "d": "27. 9. 1822", "pl": "Libice č. 35", "f": "Otec Jan Slanař, matka Magdaléna, dcera Jiřího Krále z Chlumku. Oba rodiče, matčin původ a věk 21 let při sňatku v květnu 1844 souhlasí. Č. 11 se objevuje u svatby.", "sig": "729", "sn": "13", "u": "https://aron.vychodoceskearchivy.cz/apu/655ba3e7-217b-4cf8-97ff-5770841dbe4f/dao/655ba3e7-217b-4cf8-97ff-5770841dbe4f/file/cb5b3f61-c4f6-4ab1-8f79-da0f12f90b06"}, "P01": {"o": "Josef Pártl, osoba 4", "e": "Narození", "d": "20. 2. 1866", "pl": "Babice č. 1", "f": "Křest 21. 2. Otec Josef Pártl, hospodský, matka Magdaléna, dcera Josefa Adamce. Zápis spojuje osoby 4, 8 a 9 z rodinné fotografie. Uvádí i předchozí generaci.", "sig": "2863", "sn": "82", "u": "https://aron.vychodoceskearchivy.cz/apu/52e5ae11-6396-45b6-937a-3025b8f3ad38/dao/52e5ae11-6396-45b6-937a-3025b8f3ad38/file/7a2922e7-f9eb-4e53-998d-e499cc7bfb8c"}, "P02": {"o": "Františka Kubátová, osoba 5", "e": "Narození", "d": "25. 2. 1876", "pl": "Babice č. 2", "f": "Dcera Josefa Kubáta a Marie z rodu Trtíků. V zápisu jsou uvedeni i prarodiče z rodů Kubát, Beránek, Trtík a Pavelka. Jde o první zápis po záhlaví roku 1876.", "sig": "2863", "sn": "99", "u": "https://aron.vychodoceskearchivy.cz/apu/52e5ae11-6396-45b6-937a-3025b8f3ad38/dao/52e5ae11-6396-45b6-937a-3025b8f3ad38/file/a8e6edf6-2902-4e36-903d-7e49c163fb1e"}, "P03": {"o": "Jan Čapek, osoba 6", "e": "Narození", "d": "4. 5. 1865", "pl": "Babice č. 22", "f": "Křest 7. 5. Syn Václava Čapka a Marie z rodu Endrle. U Václava je uveden otec Jan Čapek. Dům i rodinná vazba se shodují s rodinným podkladem.", "sig": "2863", "sn": "81", "u": "https://aron.vychodoceskearchivy.cz/apu/52e5ae11-6396-45b6-937a-3025b8f3ad38/dao/52e5ae11-6396-45b6-937a-3025b8f3ad38/file/1bdbf79e-e44f-490e-93a6-9533fdc5d1c5"}, "P04": {"o": "Martin Kubát a Kateřina Beránková", "e": "Sňatek", "d": "24. 1. 1832", "pl": "Bratroňov č. 10", "f": "Kniha farnosti Krásná Hora. Rok a den sňatku souhlasí. Zapsaný věk je 20 a 16 let, z rodinných dat vychází 19 a 15 dokončených let. Přesná data narození je nutné ověřit zvlášť.", "sig": "2348", "sn": "39", "u": "https://aron.vychodoceskearchivy.cz/apu/a68a23f4-d1e9-47f3-8ac1-08044eb402e7/dao/a68a23f4-d1e9-47f3-8ac1-08044eb402e7/file/aa7812ef-cc0a-414b-b48a-57d1c712c321"}, "P05": {"o": "Jan Čapek a Magdalena Čapková", "e": "Sňatek", "d": "28. 2. 1832", "pl": "Babice č. 22", "f": "Kniha farnosti Krásná Hora. Zápis na konci strany potvrzuje svatbu. Uvedeno 22 a 21 let, z rodinných dat vychází 21 a 20 dokončených let. Podobný rozdíl je i u P04.", "sig": "2348", "sn": "14", "u": "https://aron.vychodoceskearchivy.cz/apu/a68a23f4-d1e9-47f3-8ac1-08044eb402e7/dao/a68a23f4-d1e9-47f3-8ac1-08044eb402e7/file/4ffb539c-7a54-4f21-9bde-3a37115f6e14"}, "P06": {"o": "Josef, patrně Pártl, osoba 16", "e": "Narození", "d": "27. 1. 1799", "pl": "Babice č. 13", "f": "Souhlasí den, číslo domu a křestní jméno. Historický zápis příjmení je hůře čitelný. Před dalším prodloužením této větve je třeba srovnat jeho svatbu z roku 1824 a narození syna z roku 1830.", "sig": "2342", "sn": "11", "u": "https://aron.vychodoceskearchivy.cz/apu/a9b6bc9c-3bdb-4a21-be7d-38581a911240/dao/a9b6bc9c-3bdb-4a21-be7d-38581a911240/file/e0907ec3-5a7c-471b-a422-53dcd9ee399f"}, "E01": {"o": "Libice", "e": "Rodinný zdroj", "f": "Sčítání 1900. Domácnost Václava a Anny, synové Josef, Jan a Jiljí. U rodičů porovnat s Z05 a V01.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/1a159d058575bacf", "fam": 1}, "E02": {"o": "Libice", "e": "Rodinný zdroj", "f": "Sčítání 1910. Josef s Marií, synové Alois, Josef a Bohumil.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c1fc95fb502352", "fam": 1}, "E03": {"o": "Libice", "e": "Rodinný zdroj", "f": "Sčítání 1921. Josef a Marie, v rodině uveden také Oldřich.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c40b4988f77c0d", "fam": 1}, "E04": {"o": "Libice", "e": "Rodinný zdroj", "f": "Oldřich, 14. 6. 1919. Úmrtí 29. 7. 1974 v Chotěboři je údaj rodinného stromu.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19bb9bc138053715", "fam": 1}, "E05": {"o": "Libice", "e": "Rodinný zdroj", "f": "Shoda se stromem FamilySearch. Josef Záruba narozený 1877, úmrtí 1946 je pouze vodítko.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/17793f312c0190e2", "fam": 1}, "E06": {"o": "Libice", "e": "Rodinný zdroj", "f": "Rodinný záznam Marie Grohové uvádí 28. 8. 1969. V sešitu je 25. 8. 1969.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c006502116ee61", "fam": 1}, "E07": {"o": "Libice", "e": "Rodinný zdroj", "f": "Sčítání 1900. U Marie Tůmové 4. 2. 1864, Vrchovina.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/1a135c5db0b82c52", "fam": 1}, "E08": {"o": "Libice", "e": "Rodinný zdroj", "f": "Shoda se stromem FamilySearch. Marie Tůmová, 5. 2. 1864, Vrchovina č. 43. Také Anna Křivská.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/192e3f5d06114ddc", "fam": 1}, "E09": {"o": "Libice", "e": "Rodinný zdroj", "f": "Sčítání 1921. U Marie Tůmové 4. 7. 1864, Vrchovina.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c6199ed3650a97", "fam": 1}, "E10": {"o": "Josef Hospodka", "e": "Rodinný zdroj", "f": "Josef Hospodka starší. Varianty údajů ve stromu a ve sčítání se rozcházejí s matrikou V06.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/1a135c5db0b82c52", "fam": 1}, "E11": {"o": "Josef Hospodka", "e": "Rodinný zdroj", "f": "Sčítání 1900. U mladšího Josefa 19. 5. 1888. Přednost má V04.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/1a159d058575bacf", "fam": 1}, "E12": {"o": "Josef Hospodka", "e": "Rodinný zdroj", "f": "Sčítání 1910. Datum 19. 6. 1888 souhlasí s V04.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c40b4988f77c0d", "fam": 1}, "E13": {"o": "Josef Hospodka", "e": "Rodinný zdroj", "f": "Sčítání 1921. U mladšího Josefa 17. 6. 1888. Přednost má V04.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c6199ed3650a97", "fam": 1}, "E14": {"o": "Anna Hospodková", "e": "Rodinný zdroj", "f": "Sčítání 1900. Anna Vaňková, 24. 2. 1854, Nejepín.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/1a135c5db0b82c52", "fam": 1}, "E15": {"o": "Anna Hospodková", "e": "Rodinný zdroj", "f": "Sčítání 1910. Anna Vaňková, 24. 2. 1854, Nejepín.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c1fc95fb502352", "fam": 1}, "E16": {"o": "Anna Hospodková", "e": "Rodinný zdroj", "f": "Sčítání 1921. Anna Vaňková, 24. 2. 1854, Nejepín.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19c006502116ee61", "fam": 1}, "E17": {"o": "Anna Hospodková", "e": "Rodinný zdroj", "f": "Sčítání 1921. Anna z Pohledu, uveden rok 1885. Oddací zápis V03 podporuje rok 1884.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19bb9bc138053715", "fam": 1}, "E18": {"o": "Berta", "e": "Rodinný zdroj", "f": "Rodinné stromy shodně uvádějí u Berty 1922–2019.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/198d26a479c68eec", "fam": 1}, "E19": {"o": "Bohuslav Pártl", "e": "Rodinný zdroj", "f": "Oznámení narozenin Bohuslava Pártla potvrzuje rodinné datum 30. 6. 1934.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19f134b967e97219", "fam": 1}, "E20": {"o": "Bohuslav Pártl", "e": "Rodinný zdroj", "f": "Rodinná shoda u Bohuslava Pártla. Roky 1934 a 1935 se liší. Rok úmrtí bez dalšího dokladu nepřenáším.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/19ff791bb06017c6", "fam": 1}, "E21": {"o": "Bohuslav Pártl", "e": "Rodinný zdroj", "f": "Rodinný údaj u Dany Pártlové, rok narození 1935.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/181708f2cd43499c", "fam": 1}, "F01": {"o": "Bohuslav Pártl", "e": "Rodinný zdroj", "f": "Fotografie PhotoScan.jpg ze 4. 1. 2017, předloha pro 31 očíslovaných osob ve vývodu.", "u": "https://mail.google.com/mail/u/?authuser=tzaruba%40gmail.com#all/15967f8a5cd8221a", "fam": 1}},
+books: [{"a": "Libice nad Doubravou", "s": "6001 (poř. č. 6234), 1878-1924", "u": "https://aron.vychodoceskearchivy.cz/apu/d85d73de-e05d-48a6-8f57-4bd9a3b04081", "d": "římskokatolický index NAROZENÝCH, farnost (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Horní Sokolovec, Horní Vestec, Hranice, Hůrka, Jeníkovec, Kladruby, Kroměšín, Lány, Lhůta, Libice nad Doubravou, Libická Lhotka, Předboř, Slavíkov, Sloupno, Suchá, Sychrov, Štěpán"}, {"a": "Libice nad Doubravou", "s": "6002 (poř. č. 6216), 2.1875-11.1920", "u": "https://aron.vychodoceskearchivy.cz/apu/83da5a9c-44b2-4853-b3c7-ffc5db02973b", "d": "římskokatolická matrika ODDANÝCH, Hůrka + Kroměšín + Libice nad Doubravou"}, {"a": "Libice nad Doubravou", "s": "5362 (poř. č. 6210), 1859-1891", "u": "https://aron.vychodoceskearchivy.cz/apu/7fe9a6f9-fa60-415f-955d-8ef0d50b7106", "d": "římskokatolická matrika NAROZENÝCH, Hůrka + Kroměšín + Libice nad Doubravou"}, {"a": "Libice nad Doubravou", "s": "3002 (poř. č. 6219), 1839-1885", "u": "https://aron.vychodoceskearchivy.cz/apu/1b611213-4ced-4d01-b689-a2134b265095", "d": "římskokatolická matrika ODDANÝCH, Blatnice (2.1841-10.1883), Jeníkovec (5.1840-11.1883), Hranice (do 5.1885), Lány + Suchá (do 9.1884), Lhůta (do 11.1885), Předboř (do 6.1885)"}, {"a": "Libice nad Doubravou", "s": "733 (poř. č. 6209), 1838-1864", "u": "https://aron.vychodoceskearchivy.cz/apu/7f4df041-4e87-47f2-b267-0fc1f4d4b673", "d": "římskokatolická matrika NAROZENÝCH, Hůrka + Kroměšín + Libice nad Doubravou (do 1858), Libická Lhotka (do 1863), Dolní Sokolovec (2.1838-7.1857), Horní Sokolovec (do 3.1864)"}, {"a": "Libice nad Doubravou", "s": "9941 (poř. č. 6240), 1878-1943", "u": "https://aron.vychodoceskearchivy.cz/apu/a20a05e2-a981-4599-a870-be525aa8ef25", "d": "římskokatolický index ZEMŘELÝCH, farnost (Barovice, Bezděkov, Blatnice, Čtvrť, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Horní Sokolovec, Horní Vestec, Hranice, Hůrka, Jeníkovec, Kladruby, Kroměšín, Lány, Lhůta, Libice nad Doubravou, Libická Lhotka, Předboř, Slavíkov, Sloupno, Suchá, Sychrov, "}, {"a": "Libice nad Doubravou", "s": "2999 (poř. č. 6215), 1835-1874", "u": "https://aron.vychodoceskearchivy.cz/apu/9f01e1fb-f489-44ec-8315-dc4441332a20", "d": "římskokatolická matrika ODDANÝCH, Hůrka + Kroměšín + Libice nad Doubravou (11.1835-11.1874), Libická Lhotka (2.1838-7.1859), Dolní Sokolovec (3.1840-2.1862), Horní Sokolovec (1839-9.1860)"}, {"a": "Libice nad Doubravou", "s": "725 (poř. č. 6197), 5.1784-7.1816", "u": "https://aron.vychodoceskearchivy.cz/apu/473b20c7-0a7a-4aba-a8d2-fcbead89b5b9", "d": "římskokatolická matrika NAROZENÝCH, Hůrka + Kroměšín + Libice nad Doubravou"}, {"a": "Libice nad Doubravou", "s": "736 (poř. č. 6213), 6.1784-3.1835", "u": "https://aron.vychodoceskearchivy.cz/apu/4e0bf623-209b-4d6f-bf48-f49a05b17a33", "d": "římskokatolická matrika ODDANÝCH, Hůrka + Kroměšín + Libice nad Doubravou"}, {"a": "Libice nad Doubravou", "s": "729 (poř. č. 6198), 1816-1837", "u": "https://aron.vychodoceskearchivy.cz/apu/655ba3e7-217b-4cf8-97ff-5770841dbe4f", "d": "římskokatolická matrika NAROZENÝCH, Hůrka + Kroměšín + Libice nad Doubravou (od 8.1816), Libická Lhotka (2.1819-11.1837)"}, {"a": "Libice nad Doubravou", "s": "735 (poř. č. 6212), 1774-7.1784", "u": "https://aron.vychodoceskearchivy.cz/apu/a170125d-168d-4e4e-a2b4-f15b4827471c", "d": "římskokatolická matrika ODDANÝCH, římskokatolický index NAROZENÝCH, farnost (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lá"}, {"a": "Libice nad Doubravou", "s": "722 (poř. č. 6194), 1729-1758", "u": "https://aron.vychodoceskearchivy.cz/apu/db7c5cc6-d80f-4b77-9b07-cfb16cfd6655", "d": "římskokatolická matrika NAROZENÝCH, ZEMŘELÝCH, ODDANÝCH, farnost (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůta, "}, {"a": "Libice nad Doubravou", "s": "723 (poř. č. 6195), 1758-1773", "u": "https://aron.vychodoceskearchivy.cz/apu/fb341fdc-c6c6-4ca5-ad04-54055cdfa0b3", "d": "římskokatolická matrika NAROZENÝCH, ZEMŘELÝCH, ODDANÝCH, farnost (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůta, "}, {"a": "Libice nad Doubravou", "s": "721 (poř. č. 6193), 1679-1738", "u": "https://aron.vychodoceskearchivy.cz/apu/f284f50a-d5f7-4caf-89a1-51d3df8b7e80", "d": "římskokatolická matrika NAROZENÝCH, ZEMŘELÝCH, ODDANÝCH, farnost Libice nad Doubravou (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka,"}, {"a": "Libice nad Doubravou", "s": "2749 (poř. č. 6229), 1655-1757", "u": "https://aron.vychodoceskearchivy.cz/apu/a68c8d98-5802-45ce-bc49-3c9ade8aceca", "d": "římskokatolický index NAROZENÝCH, farnost Libice nad Doubravou (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůta, Li"}, {"a": "Libice nad Doubravou", "s": "745 (poř. č. 6232), 1784-1837", "u": "https://aron.vychodoceskearchivy.cz/apu/30fb3bbd-5348-467c-ba1d-8cc50b9858ca", "d": "římskokatolický index NAROZENÝCH, farnost (Barovice, Bezděkov, Blatnice, Čtvrť, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Horní Sokolovec, Horní Vestec, Hranice, Hůrka, Jeníkovec, Kladruby, Kroměšín, Lány, Lhůta, Libice nad Doubravou, Libická Lhotka, Předboř, Slavíkov, Sloupno, Sychrov, Štěpán"}, {"a": "Libice nad Doubravou", "s": "2749A (poř. č. 6230), 1758-1838", "u": "https://aron.vychodoceskearchivy.cz/apu/2c04a037-d07c-48f1-840b-56eae5cbd09f", "d": "římskokatolický index NAROZENÝCH, farnost (Barovice, Bezděkov, Blatnice, Čtvrť, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůta, Libice nad Doubr"}, {"a": "Libice nad Doubravou", "s": "744 (poř. č. 6231), 1655-1784", "u": "https://aron.vychodoceskearchivy.cz/apu/2069a820-f5b2-4a2f-a342-9734762e1c03", "d": "římskokatolický index NAROZENÝCH, farnost Libice nad Doubravou (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůta, Li"}, {"a": "Libice nad Doubravou", "s": "746 (poř. č. 6235), 1679-1834", "u": "https://aron.vychodoceskearchivy.cz/apu/8cafe8e7-bea5-4489-818b-e2444e1218c6", "d": "římskokatolický index ODDANÝCH, farnost Libice nad Doubravou (Barovice, Bezděkov, Blatnice, Čtvrť, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Hluboká, Horní Bradlo, Horní Sokolovec, Horní Vestec, Hostětínky, Hranice, Hůrka, Chloumek, Jeníkovec, Kladruby, Kroměšín, Křemenice, Kubátka, Lány, Lhůt"}, {"a": "Libice nad Doubravou", "s": "5363 (poř. č. 6233), 1838-1877", "u": "https://aron.vychodoceskearchivy.cz/apu/ad301e33-8d97-4c4b-b58c-782ccde94b38", "d": "římskokatolický index NAROZENÝCH, farnost (Barovice, Bezděkov, Blatnice, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Horní Sokolovec, Horní Vestec, Hranice, Hůrka, Jeníkovec, Kladruby, Kroměšín, Lány, Lhůta, Libice nad Doubravou, Libická Lhotka, Předboř, Slavíkov, Sloupno, Suchá, Sychrov, Štěpán"}, {"a": "Libice nad Doubravou", "s": "3010 (poř. č. 6239), 1835-1877", "u": "https://aron.vychodoceskearchivy.cz/apu/4f7cb2f0-cb37-4578-b077-48c1f7ca385f", "d": "římskokatolický index ZEMŘELÝCH, farnost (Barovice, Bezděkov, Blatnice, Čtvrť, Dolní Sokolovec, Dolní Vestec, Hařilova Lhotka, Horní Sokolovec, Horní Vestec, Hranice, Hůrka, Jeníkovec, Kladruby, Kroměšín, Lány, Lhůta, Libice nad Doubravou, Libická Lhotka, Předboř, Slavíkov, Sloupno, Suchá, Sychrov, "}, {"a": "Libice nad Doubravou", "s": "734 (poř. č. 6205), 1838-1878", "u": "https://aron.vychodoceskearchivy.cz/apu/53782933-8f3b-4c8e-9f00-d8cfe77a2d7e", "d": "římskokatolická matrika NAROZENÝCH, Blatnice (do 2.1856), Jeníkovec (6.1838-10.1878), Hranice (do 8.1856), Lány + Suchá (do 10.1856), Lhůta (12.1838-10.1856), Předboř (do 1862)"}, {"a": "Borovnice", "s": "10-5 (poř. č. 415), 4.1873-1888", "u": "https://aron.vychodoceskearchivy.cz/apu/05ac2146-456c-494b-b00b-915d518a87ff", "d": "římskokatolická matrika NAROZENÝCH, Borovnice"}, {"a": "Pohled", "s": "8726 (poř. č. 8694), 2.1876-7.1939", "u": "https://aron.vychodoceskearchivy.cz/apu/5fd195c6-d302-403a-a46e-03106dc7c6a5", "d": "římskokatolická matrika ODDANÝCH, Pohled"}, {"a": "Chotěboř", "s": "2919 (poř. č. 4055), 10.1867-3.1891", "u": "https://aron.vychodoceskearchivy.cz/apu/d3319402-fda8-40d5-815d-377bdd5fa72b", "d": "římskokatolická matrika NAROZENÝCH, Chotěboř + Příjemky"}, {"a": "Chotěboř", "s": "8291 (poř. č. 4075), 1884-1929", "u": "https://aron.vychodoceskearchivy.cz/apu/6deb96f2-4b7e-4652-bd8a-c7934166996d", "d": "římskokatolická matrika ZEMŘELÝCH, Chotěboř"}, {"a": "Chotěboř", "s": "676 (poř. č. 4053), 4.1850-3.1860", "u": "https://aron.vychodoceskearchivy.cz/apu/2a17a3d9-3846-420c-b291-d91f1885fe01", "d": "římskokatolická matrika NAROZENÝCH, Chotěboř\ndodatečný zápis 5.1860"}, {"a": "Chotěboř", "s": "2920 (poř. č. 4068), 2.1856-11.1881", "u": "https://aron.vychodoceskearchivy.cz/apu/e3cfd313-d456-47a7-9a7e-71088a2885d5", "d": "římskokatolická matrika ODDANÝCH, Chotěboř"}, {"a": "Krásná Hora", "s": "2863 (poř. č. 5353), 1835-1876", "u": "https://aron.vychodoceskearchivy.cz/apu/52e5ae11-6396-45b6-937a-3025b8f3ad38", "d": "římskokatolická matrika NAROZENÝCH, Babice (od 10.1835), Bezděkov (12.1835-11.1869)"}, {"a": "Krásná Hora", "s": "2348 (poř. č. 5369), 1792-1841", "u": "https://aron.vychodoceskearchivy.cz/apu/a68a23f4-d1e9-47f3-8ac1-08044eb402e7", "d": "římskokatolická matrika ODDANÝCH, Babice (11.1792-2.1841), Bezděkov (6.1793-11.1841), Bratroňov (10.1793-2.1841), Březinka (11.1796-8.1841), Čekánov (5.1796-10.1840), Klanečná (1793-11.1837), Mozolov (1795-7.1841), Chlístov + Okrouhlice (1794-11.1839), Vadín (2.1796-9.1841), Kojkovice (1793-11.1841)"}, {"a": "Krásná Hora", "s": "2342 (poř. č. 5348), 1791-1819", "u": "https://aron.vychodoceskearchivy.cz/apu/a9b6bc9c-3bdb-4a21-be7d-38581a911240", "d": "římskokatolická matrika NAROZENÝCH, Babice (5.1792-10.1817), Bezděkov (12.1792-4.1813), Bratroňov (10.1792-10.1809), Březinka (7.1792-1810), Čekánov (5.1792-11.1816), Krásná Hora (12.1791-11.1816), Klanečná (9.1792-9.1809), Mozolov (5.1792-4.1819), Chlístov + Okrouhlice (4.1792-1811), Vadín (4.1792-"}, {"a": "Libice nad Doubravou", "s": "3003 (poř. č. 6225), 1835-1885", "u": "https://aron.vychodoceskearchivy.cz/apu/670445ec-b8cc-4479-bcbb-2fe9fc5a1da3", "d": "římskokatolická matrika ZEMŘELÝCH, Hůrka + Kroměšín + Libice nad Doubravou (do 10.1861), Libická Lhotka, Dolní Sokolovec (4.1835-4.1885), Horní Sokolovec (do 11.1885)\nfol. 90 židovské zápisy 1837-1842"}, {"a": "Libice nad Doubravou", "s": "739 (poř. č. 6224), 7.1784-4.1835", "u": "https://aron.vychodoceskearchivy.cz/apu/fcc3c4b4-a703-49a8-b4b3-c86b6303da2e", "d": "římskokatolická matrika ZEMŘELÝCH, Hůrka + Kroměšín + Libice nad Doubravou\nfol. 31 židovské zápisy 1797-1827"}]
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const D=window.RODOKMEN, M={};D.persons.forEach(p=>M[p.n]=p);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gen=n=>31-Math.clz32(n);
+const branch=n=>M[n]?.br||(n<4?0:n>>(gen(n)-2));
+const yr=d=>{const m=String(d||"").match(/(1[5-9]\d\d|20\d\d)/);return m?+m[1]:null};
+const fmt=d=>String(d||"").replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,"$1. $2. $3").replace(/^(\d{1,2})\.(\d{4})$/,"$1/$2");
+const ST={v:"Doloženo v matrice",p:"Částečně / pravděpodobné",o:"K ověření",x:"Rozpor",s:"Ze schématu 2017",m:"Rodinný údaj",r:"Rodina"};
+const BR={4:"Záruba",5:"Hospodka",6:"Pártl",7:"Šindelář"};
+const ET={b:"Narození",m:"Sňatek",d:"Úmrtí",r:"Bydliště"};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
+const lifeStr=p=>{const b=(p.ev||[]).find(e=>e.t==="b"),d=(p.ev||[]).find(e=>e.t==="d");return [b?.d?"* "+fmt(b.d):"",d?.d?"† "+fmt(d.d):""].filter(Boolean).join("  ")};
+const spouse=n=>n<2||M[n]?.det?null:(n%2?n-1:n+1);
+const evsOf=n=>{const p=M[n];if(!p)return[];let e=(p.ev||[]).map(x=>({...x,n}));if(n%2&&n>1&&!p.det){const h=M[n-1];(h?.ev||[]).filter(x=>x.t==="m").forEach(x=>e.push({...x,n:n-1,shared:true}))}return e};
+
+/* ---------- úložiště ---------- */
+const S={geo:{},pos:{},notes:{},photos:[]};let idb=null;
+const tx=(st,mode)=>idb.transaction(st,mode).objectStore(st);
+const req=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+async function openDB(){try{idb=await new Promise((a,b)=>{const r=indexedDB.open("rodokmen",1);r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("photos",{keyPath:"id"})};r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+for(const k of ["geo","pos","notes"])S[k]=(await req(tx("kv").get(k)))||{};S.photos=await req(tx("photos").getAll())||[]}catch(e){idb=null;toast("Prohlížeč neukládá data – fotky a změny se po zavření ztratí.")}}
+const save=k=>{if(idb)try{tx("kv","readwrite").put(S[k],k)}catch(e){}};
+const putPhoto=p=>{if(idb)try{tx("photos","readwrite").put(p)}catch(e){}};
+const delPhoto=id=>{if(idb)try{tx("photos","readwrite").delete(id)}catch(e){}};
+
+/* ---------- pavouk ---------- */
+const R=[0,56,108,154,196,236,304,372,440,506,560,610],G=10,VB=625;
+let colorMode="rod",selN=null;
+const fanColor=n=>{const p=M[n];if(!p)return null;if(colorMode==="st")return css("--"+p.st);if(n<4)return css("--r");const b=css("--b"+branch(n));const g=gen(n);const light=Math.min(.82,.22+g*.085);return `color-mix(in srgb, ${b} ${Math.round((1-light)*100)}%, var(--card))`};
+const pt=(r,a)=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)];
+const sector=(r1,r2,a1,a2)=>{const L=a2-a1>180?1:0,[x1,y1]=pt(r2,a1),[x2,y2]=pt(r2,a2),[x3,y3]=pt(r1,a2),[x4,y4]=pt(r1,a1);return `M${x1} ${y1}A${r2} ${r2} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${L} 0 ${x4} ${y4}Z`};
+const splitName=nm=>{const w=nm.split(" ");return w.length>1?[w.slice(0,-1).join(" "),w.at(-1)]:[nm,""]};
+function drawFan(){let h="";
+h+=`<circle r="${R[1]}" class="${M[1]?"":"un"}" data-n="1" style="fill:${fanColor(1)};cursor:pointer;stroke:var(--bg)"></circle>`;
+h+=`<text text-anchor="middle" y="-2" font-size="15" font-weight="700">${esc(M[1].nm)}</text><text text-anchor="middle" y="16" font-size="10" fill="var(--mute)">${D.persons.filter(p=>p.n>3&&!p.det).length} předků</text>`;
+for(let g=1;g<=G;g++){const N=2**g,sp=360/N;for(let i=0;i<N;i++){const n=N+i,a1=-180+i*sp,a2=a1+sp,p=M[n];if(!p&&!M[n>>1])continue;
+ h+=`<path d="${sector(R[g],R[g+1],a1,a2)}" data-n="${n}" class="${p?"":"un"}${n===selN?" sel":""}" ${p?`style="fill:${fanColor(n)}"`:""}><title>${esc(p?p.nm+" "+lifeStr(p):"neznámý předek č. "+n)}</title></path>`;
+ if(!p)continue;const am=(a1+a2)/2,rm=(R[g]+R[g+1])/2,[x,y]=pt(rm,am);const [fn,sn]=splitName(p.nm);const ys=lifeStr(p).replace(/\s+/g," ").replace(/\* /,"").replace(/ † /,"–").replace(/^† /,"–");
+ if(g<=4){let rot=am+90;if(am>0&&am<180)rot=am-90;const fs=[0,14,12,10.5,9][g];
+  h+=`<g transform="translate(${x} ${y}) rotate(${rot})" text-anchor="middle"><text y="${-fs*.55}" font-size="${fs}" font-weight="600">${esc(fn)}</text><text y="${fs*.55}" font-size="${fs}" font-weight="700">${esc(sn)}</text><text y="${fs*1.6}" font-size="${fs*.78}" fill="var(--mute)">${esc(yr(ys)||"")}</text></g>`}
+ else{let rot=am,flip=Math.abs(am)>90;if(flip)rot=am+180;const fs=[0,0,0,0,0,9.5,8.5,7.5,6.5,5,3.4][g];const label=g>=7?sn+" "+(fn[0]||"")+(g>=9?". "+(yr(ys)||""):"."):sn;
+  h+=`<g transform="translate(${x} ${y}) rotate(${rot})" text-anchor="middle"><text y="${g>=7?fs*.35:-1}" font-size="${fs}" font-weight="700">${esc(label)}</text>${g<7?`<text y="${fs+1}" font-size="${fs*.9}">${esc(fn)} ${esc(yr(ys)||"")}</text>`:""}</g>`}}}
+$("#fan").innerHTML=h;
+$("#fanLegend").innerHTML=colorMode==="rod"?Object.entries(BR).map(([k,v])=>`<span><i style="background:var(--b${k})"></i>${v}</span>`).join(""):Object.entries(ST).map(([k,v])=>`<span><i style="background:var(--${k})"></i>${v}</span>`).join("")}
+$$("#colorMode button").forEach(b=>b.onclick=()=>{colorMode=b.dataset.c;$$("#colorMode button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawFan()});
+/* zoom & posun */
+const svg=$("#fan");let vb={x:-VB,y:-VB,w:2*VB};
+const setVB=()=>svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.w}`);
+const zoomAt=(f,cx,cy)=>{const nw=Math.min(1600,Math.max(60,vb.w*f));const k=nw/vb.w;vb.x=cx-(cx-vb.x)*k;vb.y=cy-(cy-vb.y)*k;vb.w=nw;setVB()};
+const toSvg=(ex,ey)=>{const r=svg.getBoundingClientRect(),s=Math.max(r.width,r.height);const sc=vb.w/Math.min(r.width,r.height);return[vb.x+(ex-r.left-(r.width-Math.min(r.width,r.height))/2)*sc,vb.y+(ey-r.top-(r.height-Math.min(r.width,r.height))/2)*sc]};
+svg.addEventListener("wheel",e=>{e.preventDefault();const[cx,cy]=toSvg(e.clientX,e.clientY);zoomAt(e.deltaY>0?1.15:1/1.15,cx,cy)},{passive:false});
+const ptrs=new Map();let moved=0,pinch0=0;
+svg.addEventListener("pointerdown",e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+svg.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect(),sc=vb.w/Math.min(r.width,r.height);
+ if(ptrs.size===1){const dx=e.clientX-prev[0],dy=e.clientY-prev[1];moved+=Math.abs(dx)+Math.abs(dy);vb.x-=dx*sc;vb.y-=dy*sc;setVB()}
+ else if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0){const[cx,cy]=toSvg((a[0]+b[0])/2,(a[1]+b[1])/2);zoomAt(pinch0/d,cx,cy)}pinch0=d;moved=99}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0};
+svg.addEventListener("pointerup",e=>{const was=ptrs.size===1&&moved<6;up(e);if(was){const t=document.elementFromPoint(e.clientX,e.clientY);const n=t?.dataset?.n;if(n)openPerson(+n)}});
+svg.addEventListener("pointercancel",up);
+$("#zin").onclick=()=>zoomAt(1/1.3,vb.x+vb.w/2,vb.y+vb.w/2);$("#zout").onclick=()=>zoomAt(1.3,vb.x+vb.w/2,vb.y+vb.w/2);$("#zfit").onclick=()=>{vb={x:-VB,y:-VB,w:2*VB};setVB()};
+
+/* ---------- panel osoby ---------- */
+function openPerson(n){selN=n;const p=M[n];const pin=$("#pin");$("#panel").classList.add("on");
+if(!p){pin.innerHTML=`<h2>Neznámý předek</h2><p>Číslo ${n} (${n%2?"matka":"otec"} osoby ${esc(M[n>>1]?.nm||"č. "+(n>>1))}). Zatím nedohledáno – kandidát na hledání v matrikách.</p>${famBtns(n)}`;drawFan();return}
+const ev=evsOf(n).sort((a,b)=>(yr(a.d)||9999)-(yr(b.d)||9999));
+const ph=S.photos.filter(f=>f.target==="p"+n);
+pin.innerHTML=`<h2>${esc(p.nm)}</h2>${p.r?`<div style="color:var(--mute)">roz. ${esc(p.r)}</div>`:""}
+<span class="badge" style="background:var(--${p.st})">${ST[p.st]}</span>${n>3?`<span class="badge" style="background:var(--b${branch(n)});color:#fff">rod ${BR[branch(n)]}</span>`:""}
+<dl class="facts">${p.oc?`<dt>Povolání</dt><dd>${esc(p.oc)}</dd>`:""}${p.det?`<dt>Stav</dt><dd>nepřipojeno ke stromu</dd>`:`<dt>Generace</dt><dd>${gen(n)}. (č. ${n})</dd>`}</dl>
+${ev.length?`<ul class="evs">${ev.map(e=>`<li><span class="t" style="background:var(--e${e.t})"></span><span><b>${ET[e.t]}</b> ${esc(fmt(e.d)||"datum neznámé")}${e.pl?` · ${esc(e.pl)}${e.h?(/^\d/.test(e.h)?" č. ":", ")+esc(e.h):""}`:""}${e.shared?` <small>(s ${esc(M[e.n].nm)})</small>`:""}${e.x?`<br><small>${esc(e.x)}</small>`:""}</span></li>`).join("")}</ul>`:""}
+${p.no?`<div class="warn${p.st==="x"?"":" o"}">${esc(p.no)}</div>`:""}
+${famBtns(n)}
+${p.rel?`<p style="color:var(--mute)">Vazba: ${esc(p.rel)}</p>`:""}${ev.some(e=>e.pl)?`<button class="btn" id="showMap">Ukázat na mapě</button>`:""}
+${srcHtml(p)}
+<h3>Fotky a dokumenty</h3>
+<div class="ph">${ph.map(f=>`<button data-ph="${f.id}" aria-label="${esc(f.cap||"fotka")}"><img src="${f.data}" alt="${esc(f.cap||"")}"></button>`).join("")}</div>
+<label class="up">+ Přidat fotky (portréty, hroby, domy, zápisy z matrik)<input type="file" accept="image/*" multiple id="phIn"></label>
+<h3>Moje poznámky</h3>
+<textarea id="note" placeholder="Co víte z vyprávění, kde jste hledali, co najít…">${esc(S.notes["p"+n]||"")}</textarea>`;
+$("#note").oninput=e=>{S.notes["p"+n]=e.target.value;clearTimeout(openPerson.t);openPerson.t=setTimeout(()=>save("notes"),400)};
+$("#phIn").onchange=e=>addPhotos(e.target.files,"p"+n,()=>openPerson(n));
+$("#showMap")?.addEventListener("click",()=>{show("map");setTimeout(()=>focusPersonOnMap(n),60)});
+drawFan()}
+const srcHtml=p=>{const c=(p.src||[]).filter(k=>D.sources?.[k]);if(!c.length)return"";return `<h3>Prameny</h3><ul class="srcs">${c.map(k=>{const s=D.sources[k];const head=s.fam?`${k} · rodinný zdroj`:`${k} · ${esc(s.e||"")} ${esc(s.d||"")}${s.pl?" · "+esc(s.pl):""}`;return `<li><b>${head}</b><br>${esc(s.f||"")}${s.u?`<br><a href="${esc(s.u)}" target="_blank" rel="noopener">${s.fam?"otevřít e-mail":"snímek "+esc(s.sn)+" v ARONu (sign. "+esc(s.sig)+")"}</a>`:""}</li>`}).join("")}</ul>`};
+const famBtns=n=>{if(M[n]?.det)return"";const b=[];if(n>1)b.push([n>>1,"Dítě: "+(M[n>>1]?.nm||"?")]);const s=spouse(n);if(s&&s>1)b.push([s,(n%2?"Manžel: ":"Manželka: ")+(M[s]?.nm||"neznámý")]);b.push([2*n,"Otec: "+(M[2*n]?.nm||"neznámý")]);b.push([2*n+1,"Matka: "+(M[2*n+1]?.nm||"neznámá")]);return `<div class="fam">${b.map(([k,t])=>`<button data-p="${k}">${esc(t)}</button>`).join("")}</div>`};
+$("#pclose").onclick=()=>{$("#panel").classList.remove("on");selN=null;drawFan()};
+document.addEventListener("click",e=>{const p=e.target.closest("[data-p]");if(p){openPerson(+p.dataset.p);return}
+const f=e.target.closest("[data-ph]");if(f)openLb(f.dataset.ph);
+const c=e.target.closest("[data-close]");if(c)c.closest(".dlg").classList.remove("on")});
+
+/* fotky */
+const shrink=file=>new Promise(res=>{const img=new Image();const u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85))};img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u});
+async function addPhotos(files,target,done){for(const f of files){const data=await shrink(f);if(!data)continue;const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),target,data,cap:f.name.replace(/\.[^.]+$/,""),added:new Date().toLocaleDateString("cs-CZ")};S.photos.push(p);putPhoto(p)}toast("Fotky uloženy");done()}
+let lbId=null;
+function openLb(id){const p=S.photos.find(x=>x.id===id);if(!p)return;lbId=id;$("#lbImg").src=p.data;$("#lbCap").value=p.cap||"";$("#lb").classList.add("on")}
+$("#lbCap").oninput=e=>{const p=S.photos.find(x=>x.id===lbId);if(p){p.cap=e.target.value;putPhoto(p)}};
+$("#lbDel").onclick=()=>{S.photos=S.photos.filter(x=>x.id!==lbId);delPhoto(lbId);$("#lb").classList.remove("on");if(selN)openPerson(selN)};
+
+/* ---------- mapa ---------- */
+let map,base={},cur,ovStab,ovKn,mk,ln,placing=null;
+function initMap(){if(map)return;if(typeof L==="undefined"){toast("Mapa se nenačetla – zkontrolujte připojení k internetu.");return}mk=L.layerGroup();ln=L.layerGroup();map=L.map("map",{zoomControl:true}).setView([49.66,15.55],10);
+base.osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© přispěvatelé OpenStreetMap"});
+base.voj2=L.tileLayer.wms("https://geoportal.gov.cz/ArcGIS/services/CENIA/cenia_rt_II_vojenske_mapovani/MapServer/WMSServer",{layers:"0",format:"image/png",maxZoom:17,attribution:"CENIA – II. vojenské mapování"});
+base.voj3=L.tileLayer.wms("https://geoportal.gov.cz/ArcGIS/services/CENIA/cenia_rt_III_vojenske_mapovani/MapServer/WMSServer",{layers:"0",format:"image/png",maxZoom:17,attribution:"CENIA – III. vojenské mapování"});
+const Arc=L.TileLayer.extend({getTileUrl(c){const s=this.getTileSize(),z=c.z,nw=this._map.unproject([c.x*s.x,c.y*s.y],z),se=this._map.unproject([(c.x+1)*s.x,(c.y+1)*s.y],z),a=L.CRS.EPSG3857.project(nw),b=L.CRS.EPSG3857.project(se);return `${this._url}/export?bbox=${a.x},${b.y},${b.x},${a.y}&bboxSR=3857&imageSR=3857&size=${s.x},${s.y}&format=png32&transparent=true&f=image`}});
+ovStab=new Arc("https://geoportal.npu.cz/arcgis/rest/services/Polohopisy/StabKat/MapServer",{maxZoom:20,opacity:.8,attribution:"NPÚ – stabilní katastr"});
+ovKn=L.tileLayer.wms("https://services.cuzk.cz/wms/local-km-wms.asp",{layers:"KN",format:"image/png",transparent:true,minZoom:14,maxZoom:20,opacity:.8,attribution:"ČÚZK – on-line"});
+const warn=(l,name)=>{let n=0;l.on("tileerror",()=>{if(++n===3)toast(name+" se nenačítá – dejte mi vědět.")});l.on("tileload",()=>{n=-999})};warn(base.osm,"OpenStreetMap");warn(base.voj2,"II. vojenské mapování");warn(base.voj3,"III. vojenské mapování");warn(ovStab,"Stabilní katastr");warn(ovKn,"Katastr dnes");
+cur=base.osm.addTo(map);mk.addTo(map);ln.addTo(map);
+$("#base").onchange=e=>{map.removeLayer(cur);cur=base[e.target.value].addTo(map);cur.bringToBack()};
+$("#ovStab").onchange=e=>{e.target.checked?ovStab.addTo(map):map.removeLayer(ovStab);if(e.target.checked&&map.getZoom()<14)toast("Stabilní katastr je čitelný od přiblížení na obec.")};
+$("#ovKn").onchange=e=>{e.target.checked?ovKn.addTo(map):map.removeLayer(ovKn);if(e.target.checked&&map.getZoom()<14)toast("Katastr se zobrazí po přiblížení.")};
+$("#opa").oninput=e=>{ovStab.setOpacity(e.target.value/100);ovKn.setOpacity(e.target.value/100)};
+$$(".ft,#fBranch,#y1,#y2,#lines,#edit").forEach(i=>i.addEventListener("change",drawMap));
+map.on("click",e=>{if(!placing)return;S.geo[placing]={ll:[e.latlng.lat,e.latlng.lng],src:"ručně"};save("geo");toast(placing+" umístěno");placing=null;$("#map").classList.remove("placing");drawMap();unresolved()});
+map.on("popupopen",e=>{e.popup.getElement().querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>openPerson(+b.dataset.p)))});
+drawMap();geocodeAll()}
+const placeLL=pl=>S.geo[pl]?.ll||D.places[pl]?.ll||null;
+function houseLL(pl,h,idx){const k=pl+"|"+(h||"");if(S.pos[k])return S.pos[k];const c=placeLL(pl);if(!c)return null;if(!h)return c;const a=idx*137.5*Math.PI/180,r=.0011*Math.sqrt(idx+1);return[c[0]+r*Math.cos(a),c[1]+r*Math.sin(a)*1.5]}
+function allEvents(){const out=[];for(const p of D.persons)for(const e of p.ev||[])if(e.pl)out.push({...e,n:p.n});return out}
+function drawMap(){if(!map)return;mk.clearLayers();ln.clearLayers();
+const types=$$(".ft").filter(c=>c.checked).map(c=>c.value),br=+$("#fBranch").value,y1=+$("#y1").value,y2=+$("#y2").value,edit=$("#edit").checked;
+const ev=allEvents().filter(e=>types.includes(e.t)&&(!br||branch(e.n)===br)&&(()=>{const y=yr(e.d);return y==null||(y>=y1&&y<=y2)})());
+const houses={};for(const e of ev){const k=e.pl+"|"+(e.h||"");(houses[k]=houses[k]||{pl:e.pl,h:e.h||"",ev:[]}).ev.push(e)}
+const byPlace={};Object.values(houses).forEach(h=>{(byPlace[h.pl]=byPlace[h.pl]||[]).push(h)});
+const TC={b:css("--eb"),m:css("--em"),d:css("--ed"),r:css("--er")};
+for(const pl in byPlace){byPlace[pl].sort((a,b)=>(parseInt(a.h)||0)-(parseInt(b.h)||0)).forEach((H,i)=>{const ll=houseLL(pl,H.h,H.h?i:0);if(!ll)return;
+ const ts=[...new Set(H.ev.map(e=>e.t))];const ring=ts.length===1?TC[ts[0]]:`conic-gradient(${ts.map((t,j)=>`${TC[t]} ${j*100/ts.length}% ${(j+1)*100/ts.length}%`).join(",")})`;
+ const icon=L.divIcon({className:"",html:`<div class="mk${H.h?"":" big"}" style="--ring:${ring}">${esc(H.h||"•")}</div>`,iconSize:[34,34],iconAnchor:[17,17]});
+ const seen=new Set();const items=H.ev.filter(e=>{const k=e.t+e.d+(e.t==="m"?"":e.n);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>(yr(a.d)||0)-(yr(b.d)||0));
+ const html=`<div class="pop"><h4>${esc(pl)}${H.h?" č. "+esc(H.h):""}</h4><ul>${items.map(e=>`<li><span class="t" style="background:${TC[e.t]}"></span>${ET[e.t]} ${esc(fmt(e.d)||"")} – <button data-p="${e.n}">${esc(M[e.n].nm)}</button>${e.t==="m"&&!M[e.n].det&&M[e.n+1]?` a <button data-p="${e.n+1}">${esc(M[e.n+1].nm)}</button>`:""}</li>`).join("")}</ul>${H.h&&!S.pos[pl+"|"+H.h]?`<p style="margin:8px 0 0;color:#777;font-size:12.5px">Poloha domu je zatím odhad. Zapněte „upravit polohy domů“ a přetáhněte značku podle stabilního katastru.</p>`:""}</div>`;
+ const m=L.marker(ll,{icon,draggable:edit,title:pl+" "+H.h}).bindPopup(html);
+ m.on("dragend",()=>{const p=m.getLatLng();if(H.h){S.pos[pl+"|"+H.h]=[p.lat,p.lng];save("pos")}else{S.geo[pl]={ll:[p.lat,p.lng],src:"ručně"};save("geo")}toast("Poloha uložena");drawMap()});
+ mk.addLayer(m)})}
+if($("#lines").checked){const first=n=>{const e=(M[n]?.ev||[]).find(e=>e.t==="b"&&e.pl)||(M[n]?.ev||[]).find(e=>e.pl);return e?houseLL(e.pl,"",0):null};
+ for(const p of D.persons){if(p.n<2||p.det)continue;if(br&&branch(p.n)!==br)continue;const a=first(p.n),b=first(p.n>>1);if(a&&b&&(a[0]!==b[0]||a[1]!==b[1]))ln.addLayer(L.polyline([a,b],{color:css("--b"+(branch(p.n)||4)),weight:2.5,opacity:.7,dashArray:"6 5"}).bindTooltip(`${M[p.n].nm} → ${M[p.n>>1]?.nm||""}`))}}}
+function focusPersonOnMap(n){initMap();if(!map)return;const pts=evsOf(n).filter(e=>e.pl).map(e=>placeLL(e.pl)).filter(Boolean);if(!pts.length){toast("Místa zatím nejsou na mapě nalezena");return}map.fitBounds(L.latLngBounds(pts).pad(.5),{maxZoom:14})}
+/* hledání obcí */
+async function geocode(q){try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=cz&accept-language=cs&q="+encodeURIComponent(q));const j=await r.json();if(j[0])return[+j[0].lat,+j[0].lon]}catch(e){}
+try{const r=await fetch("https://photon.komoot.io/api/?limit=1&q="+encodeURIComponent(q+", Česko"));const j=await r.json();const c=j.features?.[0]?.geometry?.coordinates;if(c)return[c[1],c[0]]}catch(e){}return null}
+async function geocodeAll(){const todo=Object.keys(D.places).filter(pl=>!S.geo[pl]&&!S.geo["?"+pl]);let i=0;for(const pl of todo){i++;$("#geo").textContent=`Hledám obce na mapě: ${i}/${todo.length}`;const ll=await geocode(D.places[pl].q);if(ll){S.geo[pl]={ll,src:"OSM"}}else{S.geo["?"+pl]=1}save("geo");drawMap();await new Promise(r=>setTimeout(r,1100))}
+$("#geo").textContent="";unresolved()}
+function unresolved(){const u=Object.keys(D.places).filter(pl=>!placeLL(pl));$("#unresBar").style.display=u.length?"flex":"none";$("#unres").innerHTML=u.map(pl=>`<button data-place="${esc(pl)}">${esc(pl)}</button>`).join("");$$("#unres button").forEach(b=>b.onclick=()=>{placing=b.dataset.place;$("#mpanel").classList.remove("on");$("#map").classList.add("placing");toast("Klepněte do mapy, kde leží "+placing)})}
+
+/* ---------- osoby ---------- */
+const GN=g=>["Vy","Rodiče","Prarodiče","Praprarodiče"][g]||g+". generace předků";
+$("#tasks").innerHTML=D.tasks.map(t=>`<li class="${t.k}"><b>${esc(t.t)}</b>${esc(t.d)}<div class="who">${t.w.map(n=>`<button data-p="${n}">${esc(M[n]?.nm||n)}</button>`).join("")}</div></li>`).join("");
+const card=p=>`<button class="pc" data-p="${p.n}" style="border-left-color:${p.n>3?`var(--b${branch(p.n)})`:"var(--line)"}"><b>${esc(p.nm)}</b><small>${p.r?"roz. "+esc(p.r)+" · ":""}${esc(lifeStr(p))}${p.oc?" · "+esc(p.oc):""}</small><small>${ST[p.st]}${S.photos.some(f=>f.target==="p"+p.n)?" · fotky":""}</small></button>`;
+function list(q){q=(q||"").toLowerCase();const by={};D.persons.filter(p=>p.n>3).filter(p=>!q||JSON.stringify(p).toLowerCase().includes(q)).forEach(p=>{const g=p.det?99:gen(p.n);(by[g]=by[g]||[]).push(p)});
+$("#all").innerHTML=Object.keys(by).map(g=>`<h3 style="font-size:19px;margin:16px 0 8px">${+g===99?"Nepřipojené osoby (drženo odděleně)":GN(+g)} · ${by[g].length}</h3><div class="grid">${by[g].map(card).join("")}</div>`).join("")||"<p>Nic nenalezeno.</p>"}
+$("#q").oninput=e=>list(e.target.value);
+{const L=[4,8,16,32,64,128,256,512,1024].filter(n=>M[n]);$("#line").innerHTML=`<div class="grid">${L.map(n=>card(M[n])).join("")}</div><p style="color:var(--mute);font-size:14px">Od Oldřicha (1919) k Jiřímu (jmenován 1715) – 9 generací po meči v Libici nad Doubravou.</p>`;}
+$("#books").innerHTML=`<ul class="srcs">${(D.books||[]).map(b=>`<li><b>${esc(b.a)}</b> · sign. ${esc(b.s)}${b.u?` · <a href="${esc(b.u)}" target="_blank" rel="noopener">otevřít v ARONu</a>`:""}<br><small style="color:var(--mute)">${esc(b.d)}</small></li>`).join("")}</ul>`;
+
+/* ---------- přepínání pohledů ---------- */
+function show(v){$$("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));try{if(location.hash!=="#"+v)history.replaceState(null,"","#"+v)}catch(e){}if(v==="map"){initMap();setTimeout(()=>map&&map.invalidateSize(),50)}if(v==="list")list($("#q").value)}
+$$("nav button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+window.addEventListener("hashchange",()=>show(({"#mapa":"map","#map":"map","#osoby":"list","#list":"list"})[location.hash]||"fan"));
+
+
+$("#mpOpen").onclick=()=>$("#mpanel").classList.toggle("on");$("#mpClose").onclick=()=>$("#mpanel").classList.remove("on");
+const setFull=on=>{document.body.classList.toggle("full",on);$$("[data-full]").forEach(b=>b.textContent=b.textContent.includes("Celá")||b.textContent.includes("Zpět")?(on?"✕ Zpět":"⛶ Celá obrazovka"):(on?"✕":"⛶"));setTimeout(()=>{map&&map.invalidateSize()},120)};
+$$("[data-full]").forEach(b=>b.onclick=async()=>{const on=!document.body.classList.contains("full");setFull(on);try{if(on&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(e){}});
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&document.body.classList.contains("full"))setFull(false)});
+/* ---------- záloha ---------- */
+$("#dataBtn").onclick=()=>{$("#dataInfo").textContent=`Uloženo: ${S.photos.length} fotek, ${Object.values(S.notes).filter(Boolean).length} poznámek, ${Object.keys(S.pos).length} upřesněných domů, ${Object.values(S.geo).filter(g=>g.src==="ručně").length} ručně umístěných obcí. Data rodokmenu: verze ${D.updated}.`;$("#dataDlg").classList.add("on")};
+$("#exp").onclick=()=>{const blob=new Blob([JSON.stringify({app:"rodokmen",version:D.updated,exported:new Date().toISOString(),notes:S.notes,pos:S.pos,geo:S.geo,photos:S.photos})],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="rodokmen-zaloha-"+new Date().toLocaleDateString("sv-SE")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$("#imp").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=="rodokmen")throw 0;Object.assign(S.notes,j.notes||{});Object.assign(S.pos,j.pos||{});Object.assign(S.geo,j.geo||{});for(const p of j.photos||[])if(!S.photos.some(x=>x.id===p.id)){S.photos.push(p);putPhoto(p)}["notes","pos","geo"].forEach(save);toast("Záloha načtena");drawMap();if(selN)openPerson(selN)}catch(err){toast("Soubor není záloha rodokmenu")}};
+
+(async()=>{try{await openDB()}catch(e){}drawFan();show(({"#mapa":"map","#map":"map","#osoby":"list","#list":"list"})[location.hash]||"fan")})();
+}
+</script>
+</body>
+</html>
